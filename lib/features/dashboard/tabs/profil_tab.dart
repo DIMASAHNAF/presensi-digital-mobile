@@ -1,8 +1,9 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -39,6 +40,33 @@ class ProfilTab extends StatelessWidget {
     }).join(' ');
   }
 
+  /// Resolves authentic SMKN 1 Beringin vocational majors from class name.
+  static String resolveJurusan(String kelas) {
+    final upper = kelas.toUpperCase();
+    if (upper.contains('PPLG') || upper.contains('RPL')) {
+      return 'Pengembangan Perangkat Lunak & Gim';
+    }
+    if (upper.contains('TJKT') || upper.contains('TKJ')) {
+      return 'Teknik Jaringan Komputer & Telekomunikasi';
+    }
+    if (upper.contains('BUSANA')) {
+      return 'Desain & Produksi Busana';
+    }
+    if (upper.contains('KECANTIKAN')) {
+      return 'Tata Kecantikan Kulit & Rambut';
+    }
+    if (upper.contains('KULINER')) {
+      return 'Kuliner & Tata Boga';
+    }
+    if (upper.contains('PERHOTELAN')) {
+      return 'Perhotelan';
+    }
+    if (upper.contains('ULW')) {
+      return 'Usaha Layanan Wisata';
+    }
+    return 'SMK Negeri 1 Beringin';
+  }
+
   void _openEdit(BuildContext context) {
     HapticFeedback.lightImpact();
     EditProfileDialog.show(
@@ -67,9 +95,7 @@ class ProfilTab extends StatelessWidget {
             (mode == ThemeMode.system &&
                 MediaQuery.of(context).platformBrightness == Brightness.dark);
         return _buildTile(
-          icon: isDark
-              ? CupertinoIcons.moon_stars_fill
-              : CupertinoIcons.sun_max_fill,
+          icon: isDark ? LucideIcons.moonStar : LucideIcons.sun,
           iconColor: AppColors.primaryIndigo,
           iconBg: AppColors.indigoBg,
           label: 'Tampilan',
@@ -110,13 +136,13 @@ class ProfilTab extends StatelessWidget {
               (
                 ThemeMode.system,
                 'Ikuti Sistem',
-                CupertinoIcons.device_phone_portrait,
+                LucideIcons.smartphone,
               ),
-              (ThemeMode.light, 'Mode Terang', CupertinoIcons.sun_max_fill),
+              (ThemeMode.light, 'Mode Terang', LucideIcons.sun),
               (
                 ThemeMode.dark,
                 'Mode Gelap (OLED)',
-                CupertinoIcons.moon_stars_fill,
+                LucideIcons.moonStar,
               ),
             ])
               ListTile(
@@ -137,8 +163,7 @@ class ProfilTab extends StatelessWidget {
                   ),
                 ),
                 trailing: ThemeService.mode.value == entry.$1
-                    ? Icon(CupertinoIcons.checkmark_alt,
-                        color: AppColors.brandTint)
+                    ? Icon(LucideIcons.check, color: AppColors.brandTint, size: 18)
                     : null,
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -207,18 +232,18 @@ class ProfilTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Figcraft 11 Apple ID Hero Card with Signature Maroon Cover Banner
+          // 1. Apple ID Hero Card with Signature Maroon Cover Banner
           _buildAppleIDHero(context, user)
               .animate()
-              .fadeIn(duration: 320.ms, curve: Curves.easeOutCubic)
+              .fadeIn(duration: 300.ms, curve: Curves.easeOutCubic)
               .slideY(begin: 0.03, end: 0, curve: Curves.easeOutCubic),
 
           const SizedBox(height: 14),
 
-          // 2. Data Akademik & Identitas Card (DAPODIK)
+          // 2. Data Akademik & Identitas Card (Clean hairline-divided layout)
           _buildDapodikAcademicCard(context, user)
               .animate()
-              .fadeIn(duration: 320.ms, delay: 60.ms, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 300.ms, delay: 50.ms, curve: Curves.easeOutCubic),
 
           const SizedBox(height: 16),
 
@@ -234,22 +259,20 @@ class ProfilTab extends StatelessWidget {
           const SizedBox(height: 8),
           _buildGroupedCard([
             _buildTile(
-              icon: CupertinoIcons.viewfinder,
+              icon: LucideIcons.scanFace,
               iconColor:
                   user.isFaceEnrolled ? AppColors.success : AppColors.warning,
               iconBg: user.isFaceEnrolled
                   ? AppColors.successBg
                   : AppColors.warningBg,
               label: 'Biometrik Wajah',
-              value: user.isFaceEnrolled
-                  ? 'Terverifikasi & Aktif'
-                  : 'Belum Rekam',
+              value: user.isFaceEnrolled ? 'Aktif' : 'Belum Rekam',
               valueColor:
                   user.isFaceEnrolled ? AppColors.success : AppColors.warningText,
               onTap: !user.isFaceEnrolled ? onOpenEnrollment : null,
             ),
             _buildActionTile(
-              icon: CupertinoIcons.lock_shield_fill,
+              icon: LucideIcons.shieldCheck,
               iconColor: AppColors.brandTint,
               iconBg: AppColors.infoBg,
               label: 'Ubah Kata Sandi Akun',
@@ -260,13 +283,13 @@ class ProfilTab extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          // 5. Pengaturan (Figcraft 11 + 17A Info Teknis Sheet)
+          // 5. Pengaturan (Fixed right-aligned trailing values + consistent Lucide icons)
           _buildSectionHeader('PENGATURAN'),
           const SizedBox(height: 8),
           _buildGroupedCard([
             _buildThemeTile(context),
             _buildTile(
-              icon: CupertinoIcons.info_circle_fill,
+              icon: LucideIcons.info,
               iconColor: AppColors.brandTint,
               iconBg: AppColors.infoBg,
               label: 'Info Teknis & Keamanan',
@@ -274,14 +297,14 @@ class ProfilTab extends StatelessWidget {
               onTap: () => InfoTeknisDialog.show(context),
             ),
             _buildActionTile(
-              icon: CupertinoIcons.pencil,
+              icon: LucideIcons.edit3,
               iconColor: AppColors.brandTint,
               iconBg: AppColors.infoBg,
               label: 'Edit Profil Siswa',
               onTap: () => _openEdit(context),
             ),
             _buildActionTile(
-              icon: CupertinoIcons.square_arrow_right,
+              icon: LucideIcons.logOut,
               iconColor: AppColors.danger,
               iconBg: AppColors.dangerBg,
               label: 'Keluar dari Akun',
@@ -323,7 +346,7 @@ class ProfilTab extends StatelessWidget {
       decoration: AppColors.cardDecoration(radius: 22, elevated: true),
       child: Column(
         children: [
-          // Figcraft 11 Signature Maroon Curved Wave Cover Banner
+          // Signature Maroon Curved Wave Cover Banner
           ClipPath(
             clipper: _ProfileWaveClipper(),
             child: Container(
@@ -336,10 +359,11 @@ class ProfilTab extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   if (hasBanner)
-                    Image.network(
-                      bannerUrl,
+                    CachedNetworkImage(
+                      imageUrl: bannerUrl,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      placeholder: (_, __) => const SizedBox.shrink(),
+                      errorWidget: (_, __, ___) => const SizedBox.shrink(),
                     ),
                   Container(
                     decoration: BoxDecoration(
@@ -417,9 +441,9 @@ class ProfilTab extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(CupertinoIcons.pencil,
+                            const Icon(LucideIcons.edit3,
                                 size: 12, color: Colors.white),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 5),
                             Text(
                               'Edit Profil',
                               style: GoogleFonts.inter(
@@ -444,65 +468,27 @@ class ProfilTab extends StatelessWidget {
               children: [
                 Transform.translate(
                   offset: const Offset(0, -38),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        width: 84,
-                        height: 84,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.infoBg,
-                          border: Border.all(
-                            color: AppColors.surface,
-                            width: 3.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.14),
-                              blurRadius: 14,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.14),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
                         ),
-                        child: ClipOval(
-                          child: avatarUrl.isNotEmpty
-                              ? Image.network(
-                                  avatarUrl,
-                                  fit: BoxFit.cover,
-                                  width: 84,
-                                  height: 84,
-                                  errorBuilder: (_, __, ___) =>
-                                      _buildFallback(user),
-                                )
-                              : _buildFallback(user),
-                        ),
-                      ),
-                      if (user.isFaceEnrolled)
-                        Positioned(
-                          bottom: 2,
-                          right: 2,
-                          child: Container(
-                            width: 22,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              color: AppColors.success,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.surface,
-                                width: 2.2,
-                              ),
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                CupertinoIcons.checkmark_alt,
-                                color: Colors.white,
-                                size: 12,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+                      ],
+                    ),
+                    child: StudentAvatar(
+                      imageUrl: avatarUrl,
+                      name: user.nama,
+                      size: 84,
+                      fontSize: 28,
+                      ringColor: AppColors.surface,
+                      ringWidth: 3.5,
+                      dotColor: user.isFaceEnrolled ? AppColors.success : null,
+                      dotBorderColor: AppColors.surface,
+                    ),
                   ),
                 ),
 
@@ -527,9 +513,9 @@ class ProfilTab extends StatelessWidget {
                           ),
                           const SizedBox(width: 5),
                           Icon(
-                            CupertinoIcons.checkmark_seal_fill,
+                            LucideIcons.badgeCheck,
                             color: AppColors.brandTint,
-                            size: 17,
+                            size: 18,
                           ),
                         ],
                       ),
@@ -569,7 +555,7 @@ class ProfilTab extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    CupertinoIcons.link,
+                                    LucideIcons.link,
                                     size: 12,
                                     color: AppColors.brandTint,
                                   ),
@@ -588,7 +574,7 @@ class ProfilTab extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 4),
                                   Icon(
-                                    CupertinoIcons.arrow_up_right,
+                                    LucideIcons.externalLink,
                                     size: 11,
                                     color: AppColors.brandTint,
                                   ),
@@ -609,7 +595,10 @@ class ProfilTab extends StatelessWidget {
     );
   }
 
+  /// Hairline-divided 2-column academic card (eliminates heavy box-in-box sub-cards).
   Widget _buildDapodikAcademicCard(BuildContext context, UserModel user) {
+    final jurusan = resolveJurusan(user.kelas);
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: AppColors.cardDecoration(radius: 18),
@@ -634,148 +623,136 @@ class ProfilTab extends StatelessWidget {
               const SizedBox(width: 8),
               IosStatusPill(
                 label: 'DAPODIK',
-                icon: CupertinoIcons.building_2_fill,
+                icon: LucideIcons.graduationCap,
                 color: AppColors.brandTint,
                 backgroundColor: AppColors.infoBg,
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(13),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.separator),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'KELAS & ROMBEL',
-                              style: GoogleFonts.inter(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textMuted,
-                              ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'KELAS & ROMBEL',
+                            style: GoogleFonts.inter(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textMuted,
+                              letterSpacing: 0.4,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              user.kelas,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textMain,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          user.kelas.contains('PPLG')
-                              ? 'Pengembangan Perangkat Lunak & Gim'
-                              : 'Kejuruan SMKN 1 Beringin',
-                          style: GoogleFonts.inter(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.brandTint,
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                          const SizedBox(height: 4),
+                          Text(
+                            user.kelas,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textMain,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        jurusan,
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.brandTint,
+                          height: 1.3,
                         ),
-                      ],
-                    ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 10),
+                VerticalDivider(
+                  width: 24,
+                  thickness: 0.8,
+                  color: AppColors.separator,
+                ),
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(13),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.separator),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'NISN NASIONAL',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textMuted,
+                                    letterSpacing: 0.4,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              TactileScale(
+                                onTap: () => _copyToClipboard(
+                                    context, user.nisn, 'NISN'),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 7, vertical: 2.5),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.infoBg,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
                                   child: Text(
-                                    'NISN NASIONAL',
+                                    'Salin',
                                     style: GoogleFonts.inter(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                TactileScale(
-                                  onTap: () => _copyToClipboard(
-                                      context, user.nisn, 'NISN'),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.surface,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                          color: AppColors.separator),
-                                    ),
-                                    child: Text(
-                                      'Salin',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.brandTint,
-                                      ),
+                                      color: AppColors.brandTint,
                                     ),
                                   ),
                                 ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            user.nisn,
+                            style: GoogleFonts.jetBrainsMono(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textMain,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
                               ],
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              user.nisn,
-                              style: GoogleFonts.jetBrainsMono(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textMain,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures()
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'ID Siswa Kemendikbud',
-                          style: GoogleFonts.inter(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textMuted,
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'ID Siswa Kemendikbud',
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textMuted,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -818,11 +795,11 @@ class ProfilTab extends StatelessWidget {
           Row(
             children: [
               IosIconSquircle(
-                icon: CupertinoIcons.person_crop_circle_badge_checkmark,
+                icon: LucideIcons.userCheck,
                 color: AppColors.success,
                 backgroundColor: AppColors.successBg,
                 size: 38,
-                iconSize: 19,
+                iconSize: 18,
                 radius: 11,
               ),
               const SizedBox(width: 12),
@@ -900,8 +877,8 @@ class ProfilTab extends StatelessWidget {
                   ),
                 ),
                 Icon(
-                  CupertinoIcons.chevron_right,
-                  size: 14,
+                  LucideIcons.chevronRight,
+                  size: 15,
                   color: AppColors.textMuted,
                 ),
               ],
@@ -968,6 +945,7 @@ class ProfilTab extends StatelessWidget {
     );
   }
 
+  /// Settings row with strictly right-aligned trailing value + chevron (no 50/50 split bug).
   Widget _buildTile({
     required IconData icon,
     required Color iconColor,
@@ -1008,14 +986,17 @@ class ProfilTab extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Flexible(
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 165),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Flexible(
                         child: Text(
                           value,
+                          textAlign: TextAlign.right,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
@@ -1026,10 +1007,10 @@ class ProfilTab extends StatelessWidget {
                         ),
                       ),
                       if (onTap != null) ...[
-                        const SizedBox(width: 5),
+                        const SizedBox(width: 6),
                         Icon(
-                          CupertinoIcons.chevron_right,
-                          size: 13,
+                          LucideIcons.chevronRight,
+                          size: 15,
                           color: AppColors.textMuted,
                         ),
                       ],
@@ -1085,10 +1066,10 @@ class ProfilTab extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 Icon(
-                  CupertinoIcons.chevron_right,
-                  size: 13,
+                  LucideIcons.chevronRight,
+                  size: 15,
                   color: AppColors.textMuted,
                 ),
               ],
@@ -1098,25 +1079,6 @@ class ProfilTab extends StatelessWidget {
         if (!isLast)
           Divider(height: 1, indent: 60, color: AppColors.separator),
       ],
-    );
-  }
-
-  Widget _buildFallback(UserModel user) {
-    final parts = user.nama.trim().split(RegExp(r'\s+'));
-    final initials = parts.length >= 2
-        ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
-        : (user.nama.isNotEmpty ? user.nama[0].toUpperCase() : 'S');
-    return Container(
-      color: AppColors.infoBg,
-      alignment: Alignment.center,
-      child: Text(
-        initials,
-        style: GoogleFonts.plusJakartaSans(
-          fontSize: 28,
-          fontWeight: FontWeight.w800,
-          color: AppColors.brandTint,
-        ),
-      ),
     );
   }
 }
@@ -1147,6 +1109,7 @@ class _ProfileWaveClipper extends CustomClipper<Path> {
   bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
+/// Vector WhatsApp speech-bubble + handset glyph inside rounded brand squircle.
 class WhatsAppBrandIcon extends StatelessWidget {
   final double size;
   const WhatsAppBrandIcon({super.key, this.size = 32});
@@ -1161,12 +1124,54 @@ class WhatsAppBrandIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.30),
       ),
       child: Center(
-        child: Icon(
-          CupertinoIcons.phone_fill,
-          size: size * 0.54,
-          color: Colors.white,
+        child: CustomPaint(
+          size: Size(size * 0.62, size * 0.62),
+          painter: _WhatsAppGlyphPainter(),
         ),
       ),
     );
   }
+}
+
+class _WhatsAppGlyphPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final center = Offset(w * 0.52, h * 0.48);
+    final radius = w * 0.42;
+
+    final outlinePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (w * 0.11).clamp(1.2, 2.6)
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Speech bubble circle with bottom-left tail
+    final bubblePath = Path()
+      ..addArc(
+        Rect.fromCircle(center: center, radius: radius),
+        2.35, // ~135 deg
+        5.55, // almost full circle leaving gap for tail
+      )
+      ..lineTo(w * 0.10, h * 0.90)
+      ..close();
+    canvas.drawPath(bubblePath, outlinePaint);
+
+    // Curved phone handset inside bubble
+    final phonePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (w * 0.12).clamp(1.3, 2.8)
+      ..strokeCap = StrokeCap.round;
+
+    final phonePath = Path()
+      ..moveTo(w * 0.38, h * 0.34)
+      ..quadraticBezierTo(w * 0.36, h * 0.54, w * 0.64, h * 0.60);
+    canvas.drawPath(phonePath, phonePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

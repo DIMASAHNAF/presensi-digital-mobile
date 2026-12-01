@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/api_constants.dart';
 import '../../../core/models/dashboard_full_model.dart';
@@ -177,41 +178,53 @@ class _KehadiranTabState extends State<KehadiranTab> {
 
                 const SizedBox(height: 14),
 
-                // Figcraft 09: 4 Inset Metric Boxes
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildMetricBox(
-                        'Hadir',
-                        '${stats.hadir}',
-                        AppColors.success,
-                      ),
+                // Sleek single hairline-divided 4-column metric bar (zero box-in-box)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _buildMetricCell(
+                            'Hadir',
+                            '${stats.hadir}',
+                            AppColors.success,
+                          ),
+                        ),
+                        VerticalDivider(
+                            width: 1, thickness: 0.8, color: AppColors.separator),
+                        Expanded(
+                          child: _buildMetricCell(
+                            'Izin',
+                            '${stats.izin}',
+                            AppColors.warningText,
+                          ),
+                        ),
+                        VerticalDivider(
+                            width: 1, thickness: 0.8, color: AppColors.separator),
+                        Expanded(
+                          child: _buildMetricCell(
+                            'Sakit',
+                            '${stats.sakit}',
+                            AppColors.brandTint,
+                          ),
+                        ),
+                        VerticalDivider(
+                            width: 1, thickness: 0.8, color: AppColors.separator),
+                        Expanded(
+                          child: _buildMetricCell(
+                            'Alpa',
+                            '${stats.alpa}',
+                            AppColors.danger,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildMetricBox(
-                        'Izin',
-                        '${stats.izin}',
-                        AppColors.warningText,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildMetricBox(
-                        'Sakit',
-                        '${stats.sakit}',
-                        AppColors.brandTint,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildMetricBox(
-                        'Alpa',
-                        '${stats.alpa}',
-                        AppColors.danger,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
 
                 const SizedBox(height: 14),
@@ -231,8 +244,8 @@ class _KehadiranTabState extends State<KehadiranTab> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          CupertinoIcons.doc_text_fill,
-                          size: 14,
+                          LucideIcons.fileText,
+                          size: 14.5,
                           color: AppColors.brandTint,
                         ),
                         const SizedBox(width: 6),
@@ -246,8 +259,8 @@ class _KehadiranTabState extends State<KehadiranTab> {
                         ),
                         const SizedBox(width: 4),
                         Icon(
-                          CupertinoIcons.chevron_right,
-                          size: 13,
+                          LucideIcons.chevronRight,
+                          size: 14,
                           color: AppColors.brandTint,
                         ),
                       ],
@@ -291,8 +304,8 @@ class _KehadiranTabState extends State<KehadiranTab> {
                   color: AppColors.textMuted,
                 ),
                 prefixIcon: Icon(
-                  CupertinoIcons.search,
-                  size: 18,
+                  LucideIcons.search,
+                  size: 17,
                   color: AppColors.textMuted,
                 ),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -302,7 +315,7 @@ class _KehadiranTabState extends State<KehadiranTab> {
                           setState(() => _searchQuery = '');
                         },
                         child: Icon(
-                          CupertinoIcons.clear_thick_circled,
+                          LucideIcons.xCircle,
                           size: 16,
                           color: AppColors.textMuted,
                         ),
@@ -373,7 +386,7 @@ class _KehadiranTabState extends State<KehadiranTab> {
               child: Column(
                 children: [
                   IosIconSquircle(
-                    icon: CupertinoIcons.doc_text,
+                    icon: LucideIcons.fileText,
                     color: AppColors.textMuted,
                     backgroundColor: AppColors.surfaceElevated,
                     size: 48,
@@ -426,22 +439,22 @@ class _KehadiranTabState extends State<KehadiranTab> {
       badgeColor = AppColors.success;
       badgeBg = AppColors.successBg;
       statusLabel = 'HADIR';
-      statusIcon = CupertinoIcons.checkmark_circle_fill;
+      statusIcon = LucideIcons.checkCircle2;
     } else if (status == 'izin') {
       badgeColor = AppColors.warningText;
       badgeBg = AppColors.warningBg;
       statusLabel = 'IZIN';
-      statusIcon = CupertinoIcons.doc_text_fill;
+      statusIcon = LucideIcons.fileText;
     } else if (status == 'sakit') {
       badgeColor = AppColors.brandTint;
       badgeBg = AppColors.infoBg;
       statusLabel = 'SAKIT';
-      statusIcon = CupertinoIcons.bandage_fill;
+      statusIcon = LucideIcons.plusCircle;
     } else {
       badgeColor = AppColors.danger;
       badgeBg = AppColors.dangerBg;
       statusLabel = 'ALPA';
-      statusIcon = CupertinoIcons.xmark_circle_fill;
+      statusIcon = LucideIcons.xCircle;
     }
 
     final photoRaw = (item['photo'] ?? '').toString();
@@ -599,8 +612,8 @@ class _KehadiranTabState extends State<KehadiranTab> {
                   Row(
                     children: [
                       Icon(
-                        CupertinoIcons.location_solid,
-                        size: 11,
+                        LucideIcons.mapPin,
+                        size: 11.5,
                         color: AppColors.success,
                       ),
                       const SizedBox(width: 4),
@@ -671,8 +684,8 @@ class _KehadiranTabState extends State<KehadiranTab> {
             children: [
               Icon(
                 isSafe
-                    ? CupertinoIcons.checkmark_shield_fill
-                    : CupertinoIcons.exclamationmark_triangle_fill,
+                    ? LucideIcons.shieldCheck
+                    : LucideIcons.alertTriangle,
                 size: 18,
                 color: accentColor,
               ),
@@ -801,7 +814,7 @@ class _KehadiranTabState extends State<KehadiranTab> {
           Row(
             children: [
               Icon(
-                CupertinoIcons.calendar_today,
+                LucideIcons.calendarDays,
                 size: 16,
                 color: AppColors.brandTint,
               ),
@@ -964,14 +977,9 @@ class _KehadiranTabState extends State<KehadiranTab> {
     );
   }
 
-  Widget _buildMetricBox(String label, String value, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.separator),
-      ),
+  Widget _buildMetricCell(String label, String value, Color color) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: Column(
         children: [
           Text(

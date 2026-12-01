@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 
 <head>
   <base href="$FLUTTER_BASE_HREF">
@@ -7,28 +7,28 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="description" content="Presensi Siswa SMK Negeri 1 Beringin">
-  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Portal Presensi Siswa SMK Negeri 1 Beringin Berbasis Biometrik Wajah dan Geofencing">
+  <meta name="theme-color" content="#F4F6F9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 
-  <!-- Cache busting headers -->
+  <!-- Cache control for index HTML -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 
-  <!-- iOS meta tags & icons -->
+  <!-- iOS & Android PWA meta tags & real SMKN 1 Beringin icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Presensi Siswa">
-  <link rel="apple-touch-icon" href="assets/assets/images/logo.png">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Presensi SMKN 1">
+  <link rel="apple-touch-icon" href="icons/logo-school.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="assets/assets/images/logo.png" />
+  <link rel="icon" type="image/png" href="favicon.png" />
 
-  <title>Portal Siswa • SMKN 1 Beringin</title>
+  <title>Portal Siswa • SMK Negeri 1 Beringin</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- Aggressive Service Worker & Cache Killer to force newest iOS experience -->
   <script>
     // Polyfill requestFullscreen for iOS Safari / WebKit
     (function () {
@@ -47,22 +47,36 @@
       }
     })();
 
+    // Unregister legacy SW once without wiping HTTP cache on every visit
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (registrations) {
-        for (var r of registrations) {
-          r.unregister();
+        for (var i = 0; i < registrations.length; i++) {
+          registrations[i].unregister();
         }
-      });
-    }
-    if ('caches' in window) {
-      caches.keys().then(function (names) {
-        for (var n of names) caches.delete(n);
       });
     }
   </script>
 
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap');
+    :root {
+      --bg: #F4F6F9;
+      --bg-outer: #E6ECF4;
+      --surface: #FFFFFF;
+      --border: rgba(15, 23, 42, 0.08);
+      --skel-base: #E2E8F0;
+      --skel-shine: #F8FAFC;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --bg-outer: #0A0A0C;
+        --surface: #1C1C1E;
+        --border: #2C2C2E;
+        --skel-base: #2C2C2E;
+        --skel-shine: #3A3A3C;
+      }
+    }
 
     * {
       box-sizing: border-box;
@@ -73,183 +87,120 @@
     html,
     body {
       height: 100%;
+      width: 100%;
       overflow: hidden;
+      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Plus Jakarta Sans", Roboto, sans-serif;
     }
 
-    body {
-      background-color: #000000;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", Roboto, sans-serif;
+    #skeleton-boot {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
       display: flex;
       justify-content: center;
-      align-items: center;
-      min-height: 100vh;
+      background: var(--bg);
     }
 
-    #splash-loading {
+    @media (min-width: 561px) {
+      #skeleton-boot {
+        background: var(--bg-outer);
+      }
+    }
+
+    .sk-shell {
+      width: 100%;
+      max-width: 480px;
+      height: 100%;
+      background: var(--bg);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sk-header {
+      height: 57px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .sk-brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sk-brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      padding: 4px;
+      background: rgba(0, 102, 238, 0.08);
+      border: 1px solid rgba(0, 102, 238, 0.16);
+      display: flex;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      padding: 24px;
-      max-width: 380px;
     }
 
-    .splash-logo-wrap {
-      position: relative;
-      width: 90px;
-      height: 90px;
-      margin-bottom: 24px;
-    }
-
-    .splash-logo {
-      width: 90px;
-      height: 90px;
-      border-radius: 50%;
-      animation: logoSpring 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-      opacity: 0;
-      transform: scale(0.3);
-      box-shadow: 0 0 50px rgba(0, 122, 255, 0.35);
-    }
-
-    .splash-ring {
-      position: absolute;
-      top: -8px;
-      left: -8px;
-      width: 106px;
-      height: 106px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(0, 122, 255, 0.4);
-      animation: ringPulse 2s ease-in-out infinite;
-      animation-delay: 0.6s;
-      opacity: 0;
-    }
-
-    .splash-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: #FFFFFF;
-      letter-spacing: 3.5px;
-      text-transform: uppercase;
-      margin-bottom: 6px;
-      opacity: 0;
-      animation: textSlideUp 0.5s ease-out forwards;
-      animation-delay: 0.3s;
-    }
-
-    .splash-subtitle {
-      font-size: 12px;
-      font-weight: 600;
-      color: #8E8E93;
-      letter-spacing: 1.2px;
-      margin-bottom: 32px;
-      opacity: 0;
-      animation: textSlideUp 0.5s ease-out forwards;
-      animation-delay: 0.45s;
-    }
-
-    .loading-bar-track {
-      width: 140px;
-      height: 3px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 2px;
-      overflow: hidden;
-      opacity: 0;
-      animation: textSlideUp 0.5s ease-out forwards;
-      animation-delay: 0.6s;
-    }
-
-    .loading-bar-fill {
+    .sk-brand-logo img {
+      width: 100%;
       height: 100%;
-      width: 40%;
-      background: linear-gradient(90deg, #007AFF, #5AC8FA);
-      border-radius: 2px;
-      animation: loadingProgress 2s ease-in-out infinite;
+      object-fit: contain;
     }
 
-    .splash-footer {
-      position: fixed;
-      bottom: 36px;
-      font-size: 11px;
-      font-weight: 500;
-      color: rgba(255, 255, 255, 0.25);
-      letter-spacing: 0.6px;
-      opacity: 0;
-      animation: fadeIn 0.6s ease-out forwards;
-      animation-delay: 0.8s;
+    .sk-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+      overflow: hidden;
     }
 
-    @keyframes logoSpring {
-      0% {
-        opacity: 0;
-        transform: scale(0.2);
-      }
-
-      70% {
-        opacity: 1;
-        transform: scale(1.08);
-      }
-
-      85% {
-        transform: scale(0.96);
-      }
-
-      100% {
-        opacity: 1;
-        transform: scale(1);
-      }
+    .sk-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
 
-    @keyframes ringPulse {
-      0% {
-        opacity: 0;
-        transform: scale(0.85);
-      }
-
-      50% {
-        opacity: 0.6;
-        transform: scale(1.2);
-      }
-
-      100% {
-        opacity: 0;
-        transform: scale(1.4);
-      }
+    .sk-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
-    @keyframes textSlideUp {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+    .sk-bento {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
     }
 
-    @keyframes fadeIn {
-      to {
-        opacity: 1;
-      }
+    .sk-bento-right {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    @keyframes loadingProgress {
-      0% {
-        width: 0%;
-        margin-left: 0;
-      }
+    .sk-box {
+      background: linear-gradient(90deg, var(--skel-base) 25%, var(--skel-shine) 50%, var(--skel-base) 75%);
+      background-size: 200% 100%;
+      animation: skShimmer 1.35s ease-in-out infinite;
+    }
 
-      50% {
-        width: 70%;
-        margin-left: 15%;
-      }
-
-      100% {
-        width: 0%;
-        margin-left: 100%;
-      }
+    @keyframes skShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
     }
 
     /* Force camera video feed to always fill circular viewports with zero rectangular letterboxing */
@@ -264,35 +215,86 @@
 </head>
 
 <body>
-  <div id="splash-loading">
-    <div class="splash-logo-wrap">
-      <img src="assets/assets/images/logo.png" alt="Logo" class="splash-logo" onerror="this.style.display='none'">
-      <div class="splash-ring"></div>
-    </div>
-    <div class="splash-title">Presensi Siswa</div>
-    <div class="splash-subtitle">SMK NEGERI 1 BERINGIN</div>
-    <div class="loading-bar-track">
-      <div class="loading-bar-fill"></div>
+  <!-- Instant Dashboard Skeleton Shell (removed immediately on flutter-first-frame) -->
+  <div id="skeleton-boot" aria-label="Memuat Portal Siswa">
+    <div class="sk-shell">
+      <div class="sk-header">
+        <div class="sk-brand-left">
+          <div class="sk-brand-logo">
+            <img src="icons/logo-school.png" alt="SMKN 1 Beringin">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;">
+            <div class="sk-box" style="width:142px;height:12px;border-radius:6px;"></div>
+            <div class="sk-box" style="width:80px;height:9px;border-radius:5px;"></div>
+          </div>
+        </div>
+        <div class="sk-box" style="width:74px;height:18px;border-radius:7px;"></div>
+      </div>
+
+      <div class="sk-body">
+        <!-- Greeting Skeleton -->
+        <div class="sk-row">
+          <div class="sk-box" style="width:46px;height:46px;border-radius:50%;flex-shrink:0;"></div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:7px;">
+            <div class="sk-box" style="width:65%;height:15px;border-radius:7px;"></div>
+            <div class="sk-box" style="width:46%;height:11px;border-radius:6px;"></div>
+          </div>
+          <div class="sk-box" style="width:40px;height:40px;border-radius:50%;flex-shrink:0;"></div>
+        </div>
+
+        <!-- Hero Presensi & Map Skeleton -->
+        <div class="sk-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="sk-box" style="width:128px;height:24px;border-radius:999px;"></div>
+            <div class="sk-box" style="width:84px;height:16px;border-radius:6px;"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div class="sk-box" style="width:116px;height:20px;border-radius:7px;"></div>
+            <div class="sk-box" style="width:162px;height:12px;border-radius:6px;"></div>
+          </div>
+          <div class="sk-box" style="width:100%;height:196px;border-radius:16px;"></div>
+          <div class="sk-box" style="width:100%;height:50px;border-radius:14px;"></div>
+        </div>
+
+        <!-- Asymmetric Bento Skeleton -->
+        <div class="sk-bento">
+          <div class="sk-card" style="padding:14px;border-radius:18px;justify-content:space-between;min-height:116px;">
+            <div class="sk-box" style="width:88px;height:10px;border-radius:5px;"></div>
+            <div class="sk-box" style="width:64px;height:28px;border-radius:8px;"></div>
+            <div class="sk-box" style="width:100%;height:6px;border-radius:4px;"></div>
+          </div>
+          <div class="sk-bento-right">
+            <div class="sk-card" style="padding:12px;border-radius:16px;flex:1;justify-content:center;">
+              <div class="sk-box" style="width:82%;height:16px;border-radius:6px;"></div>
+            </div>
+            <div class="sk-card" style="padding:12px;border-radius:16px;flex:1;justify-content:center;">
+              <div class="sk-box" style="width:76%;height:16px;border-radius:6px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Schedule Card Skeleton -->
+        <div class="sk-card" style="padding:14px;border-radius:18px;flex:1;">
+          <div class="sk-box" style="width:140px;height:14px;border-radius:6px;"></div>
+          <div class="sk-box" style="width:100%;height:46px;border-radius:10px;"></div>
+          <div class="sk-box" style="width:100%;height:46px;border-radius:10px;"></div>
+        </div>
+      </div>
     </div>
   </div>
-  <div class="splash-footer">Portal Siswa • Apple Dock Edition v2.0.8</div>
 
-  <!-- Remove splash once Flutter first frame renders -->
+  <!-- Remove boot skeleton once Flutter first frame renders -->
   <script>
     window.addEventListener('flutter-first-frame', function () {
-      var splash = document.getElementById('splash-loading');
-      if (splash) splash.remove();
-      var footer = document.querySelector('.splash-footer');
-      if (footer) footer.remove();
+      var sk = document.getElementById('skeleton-boot');
+      if (sk) sk.remove();
     });
   </script>
 
-  <script src="/vendor/face-api/face-api.min.js"></script>
   <script>
     function findDomVideo() {
       var v = document.querySelector('video');
       if (v) return v;
-      // Search inside shadowRoots of flt-platform-view or flutter-view
       var all = document.querySelectorAll('*');
       for (var i = 0; i < all.length; i++) {
         if (all[i].shadowRoot) {
@@ -338,13 +340,29 @@
       });
     };
 
+    // Lazy-loaded face-api.js (only fetched when enrollment screen initializes)
     window.faceEnrollEngine = {
       isReady: false,
       isDetecting: false,
       lastResult: null,
+      _scriptPromise: null,
+      _loadScript: function () {
+        if (window.faceapi) return Promise.resolve(true);
+        if (this._scriptPromise) return this._scriptPromise;
+        this._scriptPromise = new Promise(function (resolve) {
+          var s = document.createElement('script');
+          s.src = '/vendor/face-api/face-api.min.js';
+          s.async = true;
+          s.onload = function () { resolve(true); };
+          s.onerror = function () { resolve(false); };
+          document.head.appendChild(s);
+        });
+        return this._scriptPromise;
+      },
       init: async function () {
-        if (!window.faceapi) return false;
         if (this.isReady) return true;
+        var loaded = await this._loadScript();
+        if (!loaded || !window.faceapi) return false;
         try {
           await Promise.all([
             faceapi.nets.tinyFaceDetector.loadFromUri('/vendor/face-api/models'),
@@ -409,28 +427,10 @@
         return this.lastResult;
       }
     };
-    // Preload models in background
-    setTimeout(function() {
-      if (window.faceEnrollEngine) window.faceEnrollEngine.init();
-    }, 1000);
-  </script>
 
-  <script>
-    (function() {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function(registrations) {
-          for (var r of registrations) {
-            r.unregister();
-          }
-        });
-      }
-      if ('caches' in window) {
-        caches.keys().then(function(names) {
-          for (var n of names) caches.delete(n);
-        });
-      }
+    (function () {
       var s = document.createElement('script');
-      s.src = 'flutter_bootstrap.js?v=' + Date.now();
+      s.src = 'flutter_bootstrap.js?v=2.2.0';
       s.async = true;
       document.body.appendChild(s);
     })();

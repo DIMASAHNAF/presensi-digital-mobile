@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/api_constants.dart';
 import '../../../core/models/dashboard_full_model.dart';
@@ -119,7 +119,7 @@ class _TemanTabState extends State<TemanTab> {
                     const SizedBox(width: 10),
                     IosStatusPill(
                       label: '${classmates.length} Siswa',
-                      icon: CupertinoIcons.person_2_fill,
+                      icon: LucideIcons.users,
                       color: AppColors.brandTint,
                       backgroundColor: AppColors.infoBg,
                     ),
@@ -214,7 +214,7 @@ class _TemanTabState extends State<TemanTab> {
                   color: AppColors.textMuted,
                 ),
                 prefixIcon: Icon(
-                  CupertinoIcons.search,
+                  LucideIcons.search,
                   size: 18,
                   color: AppColors.textMuted,
                 ),
@@ -225,7 +225,7 @@ class _TemanTabState extends State<TemanTab> {
                           setState(() => _searchQuery = '');
                         },
                         child: Icon(
-                          CupertinoIcons.clear_thick_circled,
+                          LucideIcons.xCircle,
                           size: 16,
                           color: AppColors.textMuted,
                         ),
@@ -275,7 +275,7 @@ class _TemanTabState extends State<TemanTab> {
               child: Column(
                 children: [
                   IosIconSquircle(
-                    icon: CupertinoIcons.person_2,
+                    icon: LucideIcons.users,
                     color: AppColors.textMuted,
                     backgroundColor: AppColors.surfaceElevated,
                     size: 48,
@@ -322,46 +322,15 @@ class _TemanTabState extends State<TemanTab> {
                           horizontal: 14, vertical: 12),
                       child: Row(
                         children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.infoBg,
-                              border: Border.all(
-                                color: isHadir
-                                    ? AppColors.success.withOpacity(0.45)
-                                    : AppColors.separator,
-                                width: isHadir ? 1.5 : 0.8,
-                              ),
-                            ),
-                            child: ClipOval(
-                              child: avatarUrl.isNotEmpty
-                                  ? Image.network(
-                                      avatarUrl,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Center(
-                                        child: Text(
-                                          cm.initials,
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w800,
-                                            color: AppColors.brandTint,
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  : Center(
-                                      child: Text(
-                                        cm.initials,
-                                        style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w800,
-                                          color: AppColors.brandTint,
-                                        ),
-                                      ),
-                                    ),
-                            ),
+                          StudentAvatar(
+                            imageUrl: avatarUrl,
+                            name: cm.name,
+                            size: 44,
+                            fontSize: 14,
+                            ringColor: isHadir
+                                ? AppColors.success.withOpacity(0.45)
+                                : AppColors.separator,
+                            ringWidth: isHadir ? 1.5 : 0.8,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -424,8 +393,8 @@ class _TemanTabState extends State<TemanTab> {
                           ),
                           const SizedBox(width: 6),
                           Icon(
-                            CupertinoIcons.chevron_right,
-                            size: 13,
+                            LucideIcons.chevronRight,
+                            size: 14,
                             color: AppColors.textQuaternary,
                           ),
                         ],

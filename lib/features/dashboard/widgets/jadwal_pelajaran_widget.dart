@@ -1,13 +1,13 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/models/dashboard_full_model.dart';
 import '../../../core/models/session_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ios_primitives.dart';
 
-//  JADWAL PELAJARAN MINGGUAN — Figcraft 07 Enterprise iOS Roster
+//  JADWAL PELAJARAN MINGGUAN — Left-Rail Timeline (Zero Box-in-Box Clutter)
 
 class JadwalItemData {
   final String jam;
@@ -111,6 +111,12 @@ class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
     }
   }
 
+  String _shortTime(String raw, String fallback) {
+    final clean = raw.trim();
+    if (clean.length >= 5) return clean.substring(0, 5);
+    return fallback;
+  }
+
   @override
   Widget build(BuildContext context) {
     final nowWeekday = DateTime.now().weekday;
@@ -124,18 +130,18 @@ class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Figcraft 07 Header: Calendar icon + JADWAL PELAJARAN + Class Pill
+          // Header: Lucide calendar icon + JADWAL PELAJARAN + Class Pill
           Row(
             children: [
               IosIconSquircle(
-                icon: CupertinoIcons.calendar_today,
+                icon: LucideIcons.calendarDays,
                 color: AppColors.brandTint,
                 backgroundColor: AppColors.infoBg,
-                size: 30,
-                iconSize: 15,
-                radius: 9,
+                size: 32,
+                iconSize: 16,
+                radius: 10,
               ),
-              const SizedBox(width: 9),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +170,7 @@ class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
               const SizedBox(width: 8),
               IosStatusPill(
                 label: widget.namaKelas,
-                icon: CupertinoIcons.building_2_fill,
+                icon: LucideIcons.school,
                 color: AppColors.brandTint,
                 backgroundColor: AppColors.infoBg,
               ),
@@ -250,7 +256,7 @@ class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
 
           const SizedBox(height: 14),
 
-          // Timeline List
+          // Hairline Left-Rail Timeline List (no box-in-box nesting)
           if (items.isEmpty)
             Container(
               width: double.infinity,
@@ -258,11 +264,10 @@ class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
               decoration: BoxDecoration(
                 color: AppColors.surfaceElevated,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.separator),
               ),
               child: Column(
                 children: [
-                  Icon(CupertinoIcons.calendar_badge_minus,
+                  Icon(LucideIcons.calendarX,
                       size: 26, color: AppColors.textMuted),
                   const SizedBox(height: 8),
                   Text(
@@ -282,42 +287,43 @@ class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 9),
+              separatorBuilder: (_, __) => Divider(
+                height: 1,
+                thickness: 0.7,
+                color: AppColors.separator,
+              ),
               itemBuilder: (context, index) {
                 final it = items[index];
                 final isActive = _isItemActive(it, isTodaySelected);
 
                 if (it.isBreak) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.separator),
-                    ),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Row(
                       children: [
-                        Icon(
-                          CupertinoIcons.pause_circle_fill,
-                          size: 15,
-                          color: AppColors.warning,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          it.jam,
-                          style: GoogleFonts.jetBrainsMono(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textMuted,
+                        SizedBox(
+                          width: 54,
+                          child: Text(
+                            _shortTime(it.startStr, it.jam),
+                            style: GoogleFonts.jetBrainsMono(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
+                        Icon(
+                          LucideIcons.coffee,
+                          size: 14,
+                          color: AppColors.warning,
+                        ),
+                        const SizedBox(width: 7),
                         Expanded(
                           child: Text(
                             it.mapel,
                             style: GoogleFonts.inter(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary,
                             ),
@@ -331,169 +337,181 @@ class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
                 }
 
                 return Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isActive
-                        ? AppColors.successBg
-                        : AppColors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isActive
-                          ? AppColors.successBorder
-                          : AppColors.separator,
-                      width: isActive ? 1.1 : 0.8,
-                    ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isActive ? 10 : 2,
+                    vertical: 11,
                   ),
-                  child: Row(
-                    children: [
-                      // Time Box
-                      Container(
-                        width: 84,
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 7, horizontal: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.separator),
+                  decoration: isActive
+                      ? BoxDecoration(
+                          color: AppColors.successBg,
+                          borderRadius: BorderRadius.circular(12),
+                        )
+                      : null,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Left Accent Rail
+                        Container(
+                          width: 3,
+                          decoration: BoxDecoration(
+                            color: isActive
+                                ? AppColors.success
+                                : AppColors.brandTint.withOpacity(0.28),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
                         ),
-                        child: Column(
-                          children: [
-                            Text(
-                              it.lesLabel,
-                              style: GoogleFonts.inter(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                color: isActive
-                                    ? AppColors.success
-                                    : AppColors.textMuted,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              it.jam,
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.jetBrainsMono(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                color: isActive
-                                    ? AppColors.success
-                                    : AppColors.textMain,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                        const SizedBox(width: 10),
 
-                      const SizedBox(width: 11),
-
-                      // Mapel & Guru
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    it.mapel,
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: isActive
-                                          ? AppColors.success
-                                          : AppColors.textMain,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                        // Compact Tabular Time Column
+                        SizedBox(
+                          width: 56,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                _shortTime(it.startStr, it.jam),
+                                style: GoogleFonts.jetBrainsMono(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isActive
+                                      ? AppColors.success
+                                      : AppColors.textMain,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
                                 ),
-                                if (isActive)
-                                  Container(
-                                    margin: const EdgeInsets.only(left: 6),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 7, vertical: 2.5),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.success,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                _shortTime(it.endStr, it.lesLabel),
+                                style: GoogleFonts.jetBrainsMono(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                  color: isActive
+                                      ? AppColors.success
+                                      : AppColors.textMuted,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(width: 10),
+
+                        // Subject + Teacher + Room
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
                                     child: Text(
-                                      'Berlangsung',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 9.5,
+                                      it.mapel,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
-                                        color: Colors.white,
+                                        color: isActive
+                                            ? AppColors.success
+                                            : AppColors.textMain,
                                       ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  )
-                                else if (widget.sudahHadir && isTodaySelected)
-                                  Container(
-                                    margin: const EdgeInsets.only(left: 6),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 7, vertical: 2.5),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.successBg,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      'Hadir',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w700,
+                                  ),
+                                  if (isActive)
+                                    Container(
+                                      margin: const EdgeInsets.only(left: 6),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 7, vertical: 2.5),
+                                      decoration: BoxDecoration(
                                         color: AppColors.success,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        'Berlangsung',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    )
+                                  else if (widget.sudahHadir && isTodaySelected)
+                                    Container(
+                                      margin: const EdgeInsets.only(left: 6),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 7, vertical: 2.5),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.successBg,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        'Hadir',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.success,
+                                        ),
                                       ),
                                     ),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Row(
+                                children: [
+                                  Icon(
+                                    LucideIcons.user,
+                                    size: 11.5,
+                                    color: AppColors.textMuted,
                                   ),
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            Row(
-                              children: [
-                                Icon(
-                                  CupertinoIcons.person_fill,
-                                  size: 11,
-                                  color: AppColors.textMuted,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    it.guru,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11.5,
-                                      color: AppColors.textSecondary,
-                                      fontWeight: FontWeight.w500,
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      it.guru,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11.5,
+                                        color: AppColors.textSecondary,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                Icon(
-                                  CupertinoIcons.location_solid,
-                                  size: 11,
-                                  color: AppColors.textMuted,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    it.ruangan,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      color: AppColors.textMuted,
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
+                                children: [
+                                  Icon(
+                                    LucideIcons.mapPin,
+                                    size: 11.5,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      '${it.lesLabel} • ${it.ruangan}',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11,
+                                        color: AppColors.textMuted,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },

@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_version.dart';
 import '../../../core/services/theme_service.dart';
@@ -65,8 +65,8 @@ class InfoTeknisDialog extends StatelessWidget {
                       border: Border.all(color: AppColors.separator),
                     ),
                     child: Icon(
-                      CupertinoIcons.xmark,
-                      size: 14,
+                      LucideIcons.x,
+                      size: 15,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -96,7 +96,7 @@ class InfoTeknisDialog extends StatelessWidget {
                         children: [
                           _themeRow(
                             context,
-                            icon: CupertinoIcons.device_phone_portrait,
+                            icon: LucideIcons.smartphone,
                             label: 'Ikuti Sistem',
                             selected: mode == ThemeMode.system,
                             onTap: () => ThemeService.set(ThemeMode.system),
@@ -107,7 +107,7 @@ class InfoTeknisDialog extends StatelessWidget {
                               color: AppColors.separator),
                           _themeRow(
                             context,
-                            icon: CupertinoIcons.sun_max_fill,
+                            icon: LucideIcons.sun,
                             label: 'Mode Terang',
                             selected: mode == ThemeMode.light,
                             onTap: () => ThemeService.set(ThemeMode.light),
@@ -118,7 +118,7 @@ class InfoTeknisDialog extends StatelessWidget {
                               color: AppColors.separator),
                           _themeRow(
                             context,
-                            icon: CupertinoIcons.moon_stars_fill,
+                            icon: LucideIcons.moonStar,
                             label: 'Mode Gelap (OLED)',
                             selected: mode == ThemeMode.dark,
                             onTap: () => ThemeService.set(ThemeMode.dark),
@@ -142,7 +142,7 @@ class InfoTeknisDialog extends StatelessWidget {
                         child: Row(
                           children: [
                             IosIconSquircle(
-                              icon: CupertinoIcons.device_phone_portrait,
+                              icon: LucideIcons.smartphone,
                               color: AppColors.primaryIndigo,
                               backgroundColor: AppColors.indigoBg,
                             ),
@@ -171,8 +171,8 @@ class InfoTeknisDialog extends StatelessWidget {
                               ),
                             ),
                             Icon(
-                              CupertinoIcons.chevron_right,
-                              size: 14,
+                              LucideIcons.chevronRight,
+                              size: 16,
                               color: AppColors.textMuted,
                             ),
                           ],
@@ -188,7 +188,7 @@ class InfoTeknisDialog extends StatelessWidget {
                     child: Column(
                       children: [
                         _infoRow(
-                          icon: CupertinoIcons.info_circle_fill,
+                          icon: LucideIcons.info,
                           color: AppColors.brandTint,
                           bg: AppColors.infoBg,
                           title: 'Versi Aplikasi',
@@ -198,7 +198,7 @@ class InfoTeknisDialog extends StatelessWidget {
                         Divider(
                             height: 1, indent: 60, color: AppColors.separator),
                         _infoRow(
-                          icon: CupertinoIcons.checkmark_shield_fill,
+                          icon: LucideIcons.shieldCheck,
                           color: AppColors.success,
                           bg: AppColors.successBg,
                           title: 'Sistem Verifikasi',
@@ -282,7 +282,7 @@ class InfoTeknisDialog extends StatelessWidget {
             ),
             if (selected)
               Icon(
-                CupertinoIcons.checkmark_alt,
+                LucideIcons.check,
                 size: 18,
                 color: AppColors.brandTint,
               ),

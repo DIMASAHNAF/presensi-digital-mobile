@@ -1,9 +1,9 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/api_constants.dart';
@@ -20,11 +20,11 @@ import '../dialogs/notification_sheet.dart';
 import '../widgets/campus_map_widget.dart';
 import '../widgets/jadwal_pelajaran_widget.dart';
 
-//  BERANDA TAB — Figcraft 07 Enterprise iOS 18 Edition
-//  • Compact Greeting Bar + Biometric Status + Notification Bell
-//  • Hero Presensi Hari Ini Card + Live Campus Map + Isolated 60fps Clock
-//  • 4 Individual Modern Quick Action Tiles (Zero Izin button per school policy)
-//  • Teman Sekelas Story Strip + Jadwal Pelajaran Mingguan
+//  BERANDA TAB — Enterprise iOS 18 High-Craft Layout
+//  • Compact Greeting Bar (StudentAvatar + Pulsing Status + Lucide Bell)
+//  • Hero Presensi Hari Ini Card + Real Google Maps + Bouncing GPS Pin + 60fps Clock
+//  • Asymmetric High-Signal Bento Row (Semester Attendance % + Rekap & Panduan)
+//  • Teman Sekelas Story Strip + Left-Rail Timeline Jadwal Pelajaran
 
 class BerandaTab extends StatefulWidget {
   final DashboardFullModel data;
@@ -76,16 +76,6 @@ class _BerandaTabState extends State<BerandaTab> {
 
   String _formatAvatarUrl(String? path) => ApiConstants.resolveStorageUrl(path);
 
-  String _getInitials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    } else if (parts.isNotEmpty && parts[0].isNotEmpty) {
-      return parts[0].substring(0, parts[0].length >= 2 ? 2 : 1).toUpperCase();
-    }
-    return 'SW';
-  }
-
   static String _toTitleCase(String text) {
     if (text.isEmpty) return text;
     return text.split(' ').map((word) {
@@ -109,31 +99,31 @@ class _BerandaTabState extends State<BerandaTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Figcraft 07 Greeting Bar
+          // 1. Greeting Bar
           _buildCompactGreetingHeader(user)
               .animate()
-              .fadeIn(duration: 280.ms, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 260.ms, curve: Curves.easeOutCubic),
 
           const SizedBox(height: 14),
 
-          // 2. Figcraft 07 Hero Card — Presensi Hari Ini & Live Campus Map
+          // 2. Hero Card — Presensi Hari Ini & Live Campus Map
           _buildPresensiCard(user, sesi, hasSesi, sudahHadir)
               .animate()
-              .fadeIn(duration: 320.ms, delay: 40.ms, curve: Curves.easeOutCubic)
+              .fadeIn(duration: 300.ms, delay: 40.ms, curve: Curves.easeOutCubic)
               .slideY(
-                begin: 0.03,
+                begin: 0.025,
                 end: 0,
-                duration: 320.ms,
+                duration: 300.ms,
                 delay: 40.ms,
                 curve: Curves.easeOutCubic,
               ),
 
           const SizedBox(height: 14),
 
-          // 3. Figcraft 07 4-Column Quick Action Cards (Audit-Fixed: Zero Izin button)
-          _buildQuickActionGrid()
+          // 3. Asymmetric High-Signal Bento Row (Kehadiran % + Rekap & Panduan)
+          _buildAsymmetricBento()
               .animate()
-              .fadeIn(duration: 320.ms, delay: 80.ms, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 300.ms, delay: 80.ms, curve: Curves.easeOutCubic),
 
           // 4. Teman Sekelas Hari Ini (Horizontal Story Strip)
           if (widget.data.temanSekelas.isNotEmpty) ...[
@@ -141,7 +131,7 @@ class _BerandaTabState extends State<BerandaTab> {
             _buildTemanSekelasStoryRow(user)
                 .animate()
                 .fadeIn(
-                    duration: 320.ms, delay: 110.ms, curve: Curves.easeOutCubic),
+                    duration: 300.ms, delay: 110.ms, curve: Curves.easeOutCubic),
           ],
 
           const SizedBox(height: 14),
@@ -155,7 +145,7 @@ class _BerandaTabState extends State<BerandaTab> {
           )
               .animate()
               .fadeIn(
-                  duration: 320.ms, delay: 140.ms, curve: Curves.easeOutCubic),
+                  duration: 300.ms, delay: 140.ms, curve: Curves.easeOutCubic),
         ],
       ),
     );
@@ -167,66 +157,17 @@ class _BerandaTabState extends State<BerandaTab> {
 
     return Row(
       children: [
-        // Avatar (Tap to edit profile)
         TactileScale(
           onTap: _openEditProfile,
-          child: Stack(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.infoBg,
-                  border: Border.all(
-                    color: AppColors.brandTint.withOpacity(0.22),
-                    width: 1.2,
-                  ),
-                ),
-                child: ClipOval(
-                  child: avatarUrl.isNotEmpty
-                      ? Image.network(
-                          avatarUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Center(
-                            child: Text(
-                              _getInitials(user.nama),
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.brandTint,
-                              ),
-                            ),
-                          ),
-                        )
-                      : Center(
-                          child: Text(
-                            _getInitials(user.nama),
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.brandTint,
-                            ),
-                          ),
-                        ),
-                ),
-              ),
-              Positioned(
-                bottom: 0,
-                right: 0,
-                child: Container(
-                  width: 13,
-                  height: 13,
-                  decoration: BoxDecoration(
-                    color: user.isFaceEnrolled
-                        ? AppColors.success
-                        : AppColors.warning,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.background, width: 2.2),
-                  ),
-                ),
-              ),
-            ],
+          child: StudentAvatar(
+            imageUrl: avatarUrl,
+            name: user.nama,
+            size: 46,
+            fontSize: 15,
+            dotColor: user.isFaceEnrolled
+                ? AppColors.success
+                : AppColors.warning,
+            dotBorderColor: AppColors.background,
           ),
         ),
 
@@ -249,20 +190,21 @@ class _BerandaTabState extends State<BerandaTab> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Row(
                 children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: user.isFaceEnrolled
-                          ? AppColors.success
-                          : AppColors.warning,
-                      shape: BoxShape.circle,
+                  if (user.isFaceEnrolled)
+                    PulsingDot(color: AppColors.success, size: 6.5)
+                  else
+                    Container(
+                      width: 6.5,
+                      height: 6.5,
+                      decoration: BoxDecoration(
+                        color: AppColors.warning,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       user.isFaceEnrolled
@@ -287,7 +229,7 @@ class _BerandaTabState extends State<BerandaTab> {
 
         const SizedBox(width: 10),
 
-        // Tinted iOS Notification Bell
+        // Notification Bell
         _NotificationBell(
           onTap: () {
             HapticFeedback.lightImpact();
@@ -332,7 +274,7 @@ class _BerandaTabState extends State<BerandaTab> {
         '${hari[now.weekday - 1]}, ${now.day} ${bulan[now.month - 1]} ${now.year}';
 
     return Container(
-      decoration: AppColors.cardDecoration(radius: 20, elevated: true),
+      decoration: AppColors.cardDecoration(radius: 22, elevated: true),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -349,11 +291,8 @@ class _BerandaTabState extends State<BerandaTab> {
                           ? 'Presensi Tercatat'
                           : 'Sesi Presensi Aktif')
                       : 'Di Luar Jam Presensi',
-                  icon: hasSesi
-                      ? (sudahHadir
-                          ? CupertinoIcons.checkmark_seal_fill
-                          : CupertinoIcons.clock_fill)
-                      : CupertinoIcons.clock,
+                  showDot: true,
+                  pulseDot: hasSesi && !sudahHadir,
                   color: hasSesi
                       ? (sudahHadir ? AppColors.success : AppColors.brandTint)
                       : AppColors.warningText,
@@ -408,9 +347,8 @@ class _BerandaTabState extends State<BerandaTab> {
 
           const SizedBox(height: 14),
 
-          // Primary CTA Area — Figcraft States 02, 05, 06 & Active
+          // Primary CTA Area
           if (!hasSesi) ...[
-            // Figcraft State 05: Belum Ada Sesi Aktif
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -424,7 +362,7 @@ class _BerandaTabState extends State<BerandaTab> {
                   Row(
                     children: [
                       IosIconSquircle(
-                        icon: CupertinoIcons.clock_fill,
+                        icon: LucideIcons.clock,
                         color: AppColors.warning,
                         backgroundColor: AppColors.warningBg,
                         size: 38,
@@ -469,8 +407,8 @@ class _BerandaTabState extends State<BerandaTab> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          CupertinoIcons.clock,
-                          size: 16,
+                          LucideIcons.clock,
+                          size: 15,
                           color: AppColors.textMuted,
                         ),
                         const SizedBox(width: 7),
@@ -489,7 +427,6 @@ class _BerandaTabState extends State<BerandaTab> {
               ),
             ),
           ] else if (sudahHadir) ...[
-            // Figcraft State 02: Presensi Tercatat
             Container(
               padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
               decoration: BoxDecoration(
@@ -501,8 +438,8 @@ class _BerandaTabState extends State<BerandaTab> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    CupertinoIcons.checkmark_seal_fill,
-                    size: 19,
+                    LucideIcons.checkCircle2,
+                    size: 18,
                     color: AppColors.success,
                   ),
                   const SizedBox(width: 8),
@@ -520,7 +457,6 @@ class _BerandaTabState extends State<BerandaTab> {
               ),
             ),
           ] else if (!user.isFaceEnrolled) ...[
-            // Figcraft State 06: Perlu Aktivasi Wajah
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -535,7 +471,7 @@ class _BerandaTabState extends State<BerandaTab> {
                     alignment: Alignment.centerLeft,
                     child: IosStatusPill(
                       label: 'Perlu Aktivasi Wajah',
-                      icon: CupertinoIcons.viewfinder,
+                      icon: LucideIcons.scanFace,
                       color: AppColors.warningText,
                       backgroundColor: AppColors.warningBg,
                     ),
@@ -552,7 +488,7 @@ class _BerandaTabState extends State<BerandaTab> {
                   const SizedBox(height: 12),
                   IosPrimaryButton(
                     label: 'Rekam Wajah Sekarang',
-                    icon: CupertinoIcons.viewfinder,
+                    icon: LucideIcons.scanFace,
                     height: 48,
                     onPressed: widget.onOpenEnrollment ?? widget.onOpenScanner,
                   ),
@@ -560,10 +496,9 @@ class _BerandaTabState extends State<BerandaTab> {
               ),
             ),
           ] else ...[
-            // Figcraft 07: Primary Active Biometric Scan Button
             IosPrimaryButton(
               label: 'Buka Kamera & Scan Wajah',
-              icon: CupertinoIcons.camera_viewfinder,
+              icon: LucideIcons.scanFace,
               height: 50,
               onPressed: widget.onOpenScanner,
             ),
@@ -594,8 +529,8 @@ class _BerandaTabState extends State<BerandaTab> {
 
   Future<void> _openGoogleMaps() async {
     final geoCfg = widget.data.geofencing;
-    final lat = geoCfg?.latitude ?? 3.586138;
-    final lng = geoCfg?.longitude ?? 98.881361;
+    final lat = geoCfg?.latitude ?? ApiConstants.defaultSchoolLat;
+    final lng = geoCfg?.longitude ?? ApiConstants.defaultSchoolLng;
     final uri = Uri.parse(
       'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
     );
@@ -622,93 +557,223 @@ class _BerandaTabState extends State<BerandaTab> {
     }
   }
 
-  /// Figcraft 07 4-Column Quick Action Cards (Audit-fixed: Zero Izin tile per policy)
-  Widget _buildQuickActionGrid() {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildQuickActionTile(
-            icon: CupertinoIcons.clock_fill,
-            label: 'Riwayat',
-            bgColor: AppColors.indigoBg,
-            iconColor: AppColors.primaryIndigo,
-            onTap: widget.onOpenKehadiran,
+  /// Asymmetric High-Signal Bento Row (replaces repetitive 4-box pastel squircle grid).
+  /// Left (60%): Live Semester Attendance Ratio Card -> taps to Kehadiran tab.
+  /// Right (40%): Two stacked contextual utility tiles (Rekap + Panduan). Zero Izin button.
+  Widget _buildAsymmetricBento() {
+    final stats = widget.data.stats;
+    final pctColor = AppColors.attendanceStatusColor(stats.persentase);
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Left: High-Signal Semester Attendance Bento Card
+          Expanded(
+            flex: 6,
+            child: TactileScale(
+              onTap: widget.onOpenKehadiran,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: AppColors.cardDecoration(radius: 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'KEHADIRAN SEMESTER',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textMuted,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          LucideIcons.chevronRight,
+                          size: 14,
+                          color: AppColors.textMuted,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          '${stats.persentase}%',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            color: pctColor,
+                            letterSpacing: -0.9,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            stats.persentase >= 75 ? 'Memenuhi' : 'Perlu naik',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: pctColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: SizedBox(
+                        height: 6,
+                        child: Row(
+                          children: [
+                            if (stats.hadir > 0)
+                              Expanded(
+                                flex: stats.hadir,
+                                child: Container(color: AppColors.success),
+                              ),
+                            if (stats.izin > 0)
+                              Expanded(
+                                flex: stats.izin,
+                                child: Container(color: AppColors.warning),
+                              ),
+                            if (stats.sakit > 0)
+                              Expanded(
+                                flex: stats.sakit,
+                                child: Container(color: AppColors.info),
+                              ),
+                            if (stats.alpa > 0)
+                              Expanded(
+                                flex: stats.alpa,
+                                child: Container(color: AppColors.danger),
+                              ),
+                            if (stats.total == 0)
+                              Expanded(
+                                child: Container(color: AppColors.surfaceMuted),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${stats.hadir} Hadir • ${stats.total} Sesi',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: 9),
-        Expanded(
-          child: _buildQuickActionTile(
-            icon: CupertinoIcons.person_2_fill,
-            label: 'Teman',
-            bgColor: AppColors.infoBg,
-            iconColor: AppColors.brandTint,
-            onTap: widget.onOpenTeman,
+
+          const SizedBox(width: 10),
+
+          // Right: Stacked Contextual Action Tiles
+          Expanded(
+            flex: 4,
+            child: Column(
+              children: [
+                Expanded(
+                  child: _buildBentoActionTile(
+                    icon: LucideIcons.fileBarChart2,
+                    label: 'Rekap',
+                    subtitle: 'Laporan',
+                    accentColor: AppColors.brandTint,
+                    accentBg: AppColors.infoBg,
+                    onTap: widget.onOpenRekap,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: _buildBentoActionTile(
+                    icon: LucideIcons.bookOpen,
+                    label: 'Panduan',
+                    subtitle: 'Aturan',
+                    accentColor: AppColors.warning,
+                    accentBg: AppColors.warningBg,
+                    onTap: () {
+                      if (widget.onOpenPanduan != null) {
+                        widget.onOpenPanduan!();
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 9),
-        Expanded(
-          child: _buildQuickActionTile(
-            icon: CupertinoIcons.location_fill,
-            label: 'Lokasi',
-            bgColor: AppColors.successBg,
-            iconColor: AppColors.success,
-            onTap: () {
-              if (widget.onRefreshLocation != null) {
-                widget.onRefreshLocation!();
-              }
-            },
-          ),
-        ),
-        const SizedBox(width: 9),
-        Expanded(
-          child: _buildQuickActionTile(
-            icon: CupertinoIcons.book_fill,
-            label: 'Panduan',
-            bgColor: AppColors.warningBg,
-            iconColor: AppColors.warning,
-            onTap: () {
-              if (widget.onOpenPanduan != null) {
-                widget.onOpenPanduan!();
-              }
-            },
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildQuickActionTile({
+  Widget _buildBentoActionTile({
     required IconData icon,
     required String label,
-    required Color bgColor,
-    required Color iconColor,
+    required String subtitle,
+    required Color accentColor,
+    required Color accentBg,
     required VoidCallback onTap,
   }) {
     return TactileScale(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: AppColors.cardDecoration(radius: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Row(
           children: [
             IosIconSquircle(
               icon: icon,
-              color: iconColor,
-              backgroundColor: bgColor,
-              size: 40,
-              iconSize: 19,
-              radius: 12,
+              color: accentColor,
+              backgroundColor: accentBg,
+              size: 32,
+              iconSize: 16,
+              radius: 9,
             ),
-            const SizedBox(height: 7),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textMain,
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textMain,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -730,41 +795,44 @@ class _BerandaTabState extends State<BerandaTab> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 15),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    IosIconSquircle(
-                      icon: CupertinoIcons.person_2_fill,
-                      color: AppColors.brandTint,
-                      backgroundColor: AppColors.infoBg,
-                      size: 28,
-                      iconSize: 14,
-                      radius: 8,
-                    ),
-                    const SizedBox(width: 8),
-                    RichText(
-                      text: TextSpan(
-                        text: 'Teman Sekelas ',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textMain,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: '(${list.length})',
-                            style: GoogleFonts.jetBrainsMono(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ],
+                Expanded(
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.users,
+                        size: 16,
+                        color: AppColors.brandTint,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: RichText(
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          text: TextSpan(
+                            text: 'Teman Sekelas ',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textMain,
+                            ),
+                            children: [
+                              TextSpan(
+                                text: '(${list.length})',
+                                style: GoogleFonts.jetBrainsMono(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 TactileScale(
                   onTap: widget.onOpenTeman,
                   child: Row(
@@ -780,8 +848,8 @@ class _BerandaTabState extends State<BerandaTab> {
                       ),
                       const SizedBox(width: 2),
                       Icon(
-                        CupertinoIcons.chevron_right,
-                        size: 12,
+                        LucideIcons.chevronRight,
+                        size: 14,
                         color: AppColors.brandTint,
                       ),
                     ],
@@ -823,9 +891,9 @@ class _BerandaTabState extends State<BerandaTab> {
                             ),
                             child: Center(
                               child: Icon(
-                                CupertinoIcons.pencil,
+                                LucideIcons.edit3,
                                 color: AppColors.brandTint,
-                                size: 19,
+                                size: 18,
                               ),
                             ),
                           ),
@@ -875,48 +943,18 @@ class _BerandaTabState extends State<BerandaTab> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Stack(
-                          children: [
-                            Container(
-                              width: 52,
-                              height: 52,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: ringColor,
-                                  width: isHadir ? 2.2 : 1.3,
-                                ),
-                              ),
-                              padding: const EdgeInsets.all(2),
-                              child: ClipOval(
-                                child: avatarUrl.isNotEmpty
-                                    ? Image.network(
-                                        avatarUrl,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            _buildFriendFallback(friend.nama),
-                                      )
-                                    : _buildFriendFallback(friend.nama),
-                              ),
-                            ),
-                            if (isHadir || isIzin || isSakit)
-                              Positioned(
-                                bottom: 1,
-                                right: 1,
-                                child: Container(
-                                  width: 12,
-                                  height: 12,
-                                  decoration: BoxDecoration(
-                                    color: ringColor,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: AppColors.surface,
-                                      width: 2,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
+                        StudentAvatar(
+                          imageUrl: avatarUrl,
+                          name: friend.nama,
+                          size: 52,
+                          fontSize: 13,
+                          ringColor: ringColor,
+                          ringWidth: isHadir ? 2.2 : 1.3,
+                          ringPadding: 2,
+                          dotColor: (isHadir || isIzin || isSakit)
+                              ? ringColor
+                              : null,
+                          dotBorderColor: AppColors.surface,
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -938,22 +976,6 @@ class _BerandaTabState extends State<BerandaTab> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildFriendFallback(String name) {
-    final initials = _getInitials(name);
-    return Container(
-      color: AppColors.infoBg,
-      alignment: Alignment.center,
-      child: Text(
-        initials,
-        style: GoogleFonts.plusJakartaSans(
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
-          color: AppColors.brandTint,
-        ),
       ),
     );
   }
@@ -996,15 +1018,15 @@ class _NotificationBellState extends State<_NotificationBell> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppColors.infoBg,
+              color: AppColors.surface,
               shape: BoxShape.circle,
               border: Border.all(
-                color: AppColors.brandTint.withOpacity(0.18),
-                width: 0.8,
+                color: AppColors.separator,
+                width: 0.9,
               ),
             ),
             child: Icon(
-              CupertinoIcons.bell_fill,
+              LucideIcons.bell,
               size: 18,
               color: AppColors.brandTint,
             ),

@@ -1,11 +1,11 @@
 {
-    "name": "presensi_smkn1_beringin",
-    "short_name": "presensi_smkn1_beringin",
+    "name": "Presensi SMK Negeri 1 Beringin",
+    "short_name": "Presensi SMKN 1",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F4F6F9",
+    "theme_color": "#0066EE",
+    "description": "Portal Presensi Siswa SMK Negeri 1 Beringin Berbasis Biometrik Wajah dan Geofencing",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

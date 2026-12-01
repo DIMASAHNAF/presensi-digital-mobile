@@ -1,7 +1,9 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../services/school_branding.dart';
 import '../theme/app_theme.dart';
@@ -60,7 +62,181 @@ class _TactileScaleState extends State<TactileScale> {
   }
 }
 
-/// Official Institutional School Brand Header (Figcraft 07, 09, 10, 11)
+/// Subtle 2-second status indicator pulse (opacity 0.55 <-> 1.0) per ui-ux-pro-max.
+class PulsingDot extends StatefulWidget {
+  final Color color;
+  final double size;
+
+  const PulsingDot({
+    super.key,
+    required this.color,
+    this.size = 6.5,
+  });
+
+  @override
+  State<PulsingDot> createState() => _PulsingDotState();
+}
+
+class _PulsingDotState extends State<PulsingDot>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2000),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: FadeTransition(
+        opacity: Tween<double>(begin: 0.55, end: 1.0).animate(
+          CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
+        ),
+        child: Container(
+          width: widget.size,
+          height: widget.size,
+          decoration: BoxDecoration(
+            color: widget.color,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Defensive network student avatar using CachedNetworkImage with tonal placeholder
+/// and styled initials fallback so avatars never render blank.
+class StudentAvatar extends StatelessWidget {
+  final String imageUrl;
+  final String name;
+  final double size;
+  final double fontSize;
+  final Color? ringColor;
+  final double ringWidth;
+  final double ringPadding;
+  final Color? dotColor;
+  final Color? dotBorderColor;
+
+  const StudentAvatar({
+    super.key,
+    required this.imageUrl,
+    required this.name,
+    this.size = 46,
+    this.fontSize = 15,
+    this.ringColor,
+    this.ringWidth = 1.2,
+    this.ringPadding = 0,
+    this.dotColor,
+    this.dotBorderColor,
+  });
+
+  String _initials() {
+    final parts =
+        name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    if (parts.isNotEmpty) {
+      return parts[0]
+          .substring(0, parts[0].length >= 2 ? 2 : 1)
+          .toUpperCase();
+    }
+    return 'SW';
+  }
+
+  Widget _fallback() {
+    return Container(
+      color: AppColors.infoBg,
+      alignment: Alignment.center,
+      child: Text(
+        _initials(),
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: fontSize,
+          fontWeight: FontWeight.w800,
+          color: AppColors.brandTint,
+          letterSpacing: -0.2,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final innerSize = (size - (ringPadding * 2)).clamp(16.0, size);
+    final dotSize = size >= 70 ? 22.0 : 12.5;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: size,
+          height: size,
+          padding: ringPadding > 0 ? EdgeInsets.all(ringPadding) : null,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.infoBg,
+            border: Border.all(
+              color: ringColor ?? AppColors.brandTint.withOpacity(0.22),
+              width: ringWidth,
+            ),
+          ),
+          child: ClipOval(
+            child: imageUrl.isNotEmpty
+                ? CachedNetworkImage(
+                    imageUrl: imageUrl,
+                    width: innerSize,
+                    height: innerSize,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => _fallback(),
+                    errorWidget: (_, __, ___) => _fallback(),
+                  )
+                : _fallback(),
+          ),
+        ),
+        if (dotColor != null)
+          Positioned(
+            bottom: 0,
+            right: 0,
+            child: Container(
+              width: dotSize,
+              height: dotSize,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: dotBorderColor ?? AppColors.background,
+                  width: size >= 70 ? 2.4 : 2.0,
+                ),
+              ),
+              child: size >= 70
+                  ? const Center(
+                      child: Icon(
+                        LucideIcons.check,
+                        color: Colors.white,
+                        size: 12,
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Official Institutional School Brand Header
 /// Left: Real SMKN 1 Beringin crest + School Name & Portal Siswa
 /// Right: Real Kolaborasi Sumut Berkah partner logo (adaptive Light & Dark OLED)
 class SchoolBrandHeader extends StatelessWidget {
@@ -111,7 +287,7 @@ class SchoolBrandHeader extends StatelessWidget {
                     'assets/images/logo.png',
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => Icon(
-                      CupertinoIcons.building_2_fill,
+                      LucideIcons.school,
                       size: 18,
                       color: AppColors.brandTint,
                     ),
@@ -217,7 +393,7 @@ class KolaborasiSumutLogo extends StatelessWidget {
   }
 }
 
-/// Official School Emblem inside elevated Apple circular/squircle badge.
+/// Official School Emblem inside elevated Apple circular badge.
 class SchoolCrestBadge extends StatelessWidget {
   final double size;
   final double padding;
@@ -258,8 +434,8 @@ class SchoolCrestBadge extends StatelessWidget {
         fit: BoxFit.contain,
         filterQuality: FilterQuality.high,
         errorBuilder: (_, __, ___) => Icon(
-          CupertinoIcons.checkmark_seal_fill,
-          size: size * 0.52,
+          LucideIcons.school,
+          size: size * 0.50,
           color: AppColors.primaryBlue,
         ),
       ),
@@ -267,7 +443,7 @@ class SchoolCrestBadge extends StatelessWidget {
   }
 }
 
-/// Compact modern mobile squircle icon container.
+/// Refined modern mobile squircle icon container with subtle hairline ring.
 class IosIconSquircle extends StatelessWidget {
   final IconData icon;
   final Color color;
@@ -282,7 +458,7 @@ class IosIconSquircle extends StatelessWidget {
     required this.color,
     this.backgroundColor,
     this.size = 36,
-    this.iconSize = 18,
+    this.iconSize = 17,
     this.radius = 10,
   });
 
@@ -292,8 +468,13 @@ class IosIconSquircle extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: backgroundColor ?? color.withOpacity(AppColors.isDark ? 0.18 : 0.11),
+        color: backgroundColor ??
+            color.withOpacity(AppColors.isDark ? 0.16 : 0.10),
         borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: color.withOpacity(AppColors.isDark ? 0.24 : 0.14),
+          width: 0.7,
+        ),
       ),
       child: Center(
         child: Icon(icon, size: iconSize, color: color),
@@ -302,7 +483,7 @@ class IosIconSquircle extends StatelessWidget {
   }
 }
 
-/// Figcraft semantic status badge / pill.
+/// Semantic status badge / pill with optional pulsing indicator dot.
 class IosStatusPill extends StatelessWidget {
   final String label;
   final Color color;
@@ -310,6 +491,7 @@ class IosStatusPill extends StatelessWidget {
   final Color? borderColor;
   final IconData? icon;
   final bool showDot;
+  final bool pulseDot;
 
   const IosStatusPill({
     super.key,
@@ -319,6 +501,7 @@ class IosStatusPill extends StatelessWidget {
     this.borderColor,
     this.icon,
     this.showDot = false,
+    this.pulseDot = false,
   });
 
   @override
@@ -336,14 +519,17 @@ class IosStatusPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (showDot) ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
+            if (pulseDot)
+              PulsingDot(color: color, size: 6.5)
+            else
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
             const SizedBox(width: 6),
           ] else if (icon != null) ...[
-            Icon(icon, size: 12, color: color),
+            Icon(icon, size: 12.5, color: color),
             const SizedBox(width: 5),
           ],
           Flexible(

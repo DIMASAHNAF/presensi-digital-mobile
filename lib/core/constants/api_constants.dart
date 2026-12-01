@@ -1,27 +1,49 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 class ApiConstants {
+  // Canonical school coordinates (matches school_settings in MySQL)
+  static const double defaultSchoolLat = 3.5864763;
+  static const double defaultSchoolLng = 98.8810577;
+
+  static const String _defaultOrigin =
+      'https://presensi.smknegeri1beringin.sch.id';
+
+  static String get _origin {
+    if (kIsWeb) {
+      final base = Uri.base;
+      if ((base.scheme == 'http' || base.scheme == 'https') &&
+          base.host.isNotEmpty &&
+          base.host != 'localhost' &&
+          base.host != '127.0.0.1') {
+        return base.origin;
+      }
+    }
+    return _defaultOrigin;
+  }
+
   // Base URL pointing directly to the proxied Rust Microservice (presensi-rust-api v2)
-  static const String baseUrl = 'https://presensi.smknegeri1beringin.sch.id/api/v1';
-  static const String storageBaseUrl = 'https://presensi.smknegeri1beringin.sch.id/storage';
+  static String get baseUrl => '$_origin/api/v1';
+  static String get storageBaseUrl => '$_origin/storage';
 
   // Auth Endpoints
-  static const String login = '$baseUrl/auth/login';
-  static const String appConfig = '$baseUrl/app/config';
-  static const String register = '$baseUrl/auth/register';
+  static String get login => '$baseUrl/auth/login';
+  static String get appConfig => '$baseUrl/app/config';
+  static String get register => '$baseUrl/auth/register';
 
   // Master Data
-  static const String kelas = '$baseUrl/kelas';
+  static String get kelas => '$baseUrl/kelas';
 
   // Siswa Endpoints
-  static const String me = '$baseUrl/siswa/me';
-  static const String updatePassword = '$baseUrl/siswa/update-password';
-  static const String dashboardFull = '$baseUrl/siswa/dashboard-full';
-  static const String sesiAktif = '$baseUrl/siswa/sesi-aktif';
-  static const String scanWajah = '$baseUrl/siswa/scan-wajah';
-  static const String enrollWajah = '$baseUrl/siswa/enroll-wajah';
-  static const String riwayat = '$baseUrl/siswa/riwayat';
-  static const String notifications = '$baseUrl/siswa/notifications';
-  static const String device = '$baseUrl/siswa/device';
-  static const String deviceReset = '$baseUrl/siswa/device/reset';
+  static String get me => '$baseUrl/siswa/me';
+  static String get updatePassword => '$baseUrl/siswa/update-password';
+  static String get dashboardFull => '$baseUrl/siswa/dashboard-full';
+  static String get sesiAktif => '$baseUrl/siswa/sesi-aktif';
+  static String get scanWajah => '$baseUrl/siswa/scan-wajah';
+  static String get enrollWajah => '$baseUrl/siswa/enroll-wajah';
+  static String get riwayat => '$baseUrl/siswa/riwayat';
+  static String get notifications => '$baseUrl/siswa/notifications';
+  static String get device => '$baseUrl/siswa/device';
+  static String get deviceReset => '$baseUrl/siswa/device/reset';
 
   /// Resolves a stored avatar/banner relative path or full URL into a clean, loadable URL.
   /// Returns an empty string for null, empty, or Laravel sentinel `'0'` / `'null'`.

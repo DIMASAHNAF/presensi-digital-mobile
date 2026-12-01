@@ -7,7 +7,9 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/constants/app_version.dart';
 import '../../core/models/dashboard_full_model.dart';
 import '../../core/models/user_model.dart';
 import '../../core/services/api_service.dart';
@@ -20,6 +22,7 @@ import '../../core/widgets/skeleton.dart';
 import '../auth/login_screen.dart';
 import '../enrollment/enroll_wajah_screen.dart';
 import '../scanner/scanner_screen.dart';
+import '../splash/force_update_screen.dart';
 import 'dialogs/rekap_kehadiran_dialog.dart';
 import 'tabs/beranda_tab.dart';
 import 'tabs/kehadiran_tab.dart';
@@ -77,6 +80,23 @@ class _DashboardScreenState extends State<DashboardScreen>
     } else {
       _loadInitialData();
     }
+    _checkAppVersion();
+  }
+
+  Future<void> _checkAppVersion() async {
+    try {
+      final appCfg = await ApiService.getAppConfig();
+      if (appCfg != null && mounted) {
+        final minBuild = (appCfg['min_build'] as num?)?.toInt() ?? 0;
+        if (kAppBuild < minBuild) {
+          Navigator.of(context).pushReplacement(
+            PageRouteBuilder(
+              pageBuilder: (_, __, ___) => const ForceUpdateScreen(),
+            ),
+          );
+        }
+      }
+    } catch (_) {}
   }
 
   @override
@@ -411,7 +431,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               Row(
                 children: [
                   IosIconSquircle(
-                    icon: CupertinoIcons.book_fill,
+                    icon: LucideIcons.bookOpen,
                     color: AppColors.brandTint,
                     backgroundColor: AppColors.infoBg,
                     size: 38,
@@ -682,7 +702,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         child: Row(
           children: [
             IosIconSquircle(
-              icon: CupertinoIcons.cloud_upload_fill,
+              icon: LucideIcons.uploadCloud,
               color: AppColors.warning,
               backgroundColor: AppColors.warning.withOpacity(0.14),
               size: 32,
@@ -739,23 +759,23 @@ class _DashboardScreenState extends State<DashboardScreen>
       _navItems = [
     (
       title: 'Beranda',
-      activeIcon: CupertinoIcons.house_fill,
-      inactiveIcon: CupertinoIcons.house,
+      activeIcon: LucideIcons.home,
+      inactiveIcon: LucideIcons.home,
     ),
     (
       title: 'Kehadiran',
-      activeIcon: CupertinoIcons.calendar_today,
-      inactiveIcon: CupertinoIcons.calendar,
+      activeIcon: LucideIcons.calendarCheck,
+      inactiveIcon: LucideIcons.calendarDays,
     ),
     (
       title: 'Teman',
-      activeIcon: CupertinoIcons.person_2_fill,
-      inactiveIcon: CupertinoIcons.person_2,
+      activeIcon: LucideIcons.users,
+      inactiveIcon: LucideIcons.users,
     ),
     (
       title: 'Profil',
-      activeIcon: CupertinoIcons.person_crop_circle_fill,
-      inactiveIcon: CupertinoIcons.person_crop_circle,
+      activeIcon: LucideIcons.userCircle2,
+      inactiveIcon: LucideIcons.user,
     ),
   ];
 
@@ -850,89 +870,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  /// Figcraft State 01 — Loading Skeleton (GPU isolated 60fps shimmer)
-  Widget _buildSkeletonLoading() {
-    return Column(
-      children: [
-        const SchoolBrandHeader(),
-        Expanded(
-          child: SkeletonShimmer(
-            child: SingleChildScrollView(
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Row(
-                    children: [
-                      SkeletonBox(width: 46, height: 46, radius: 23),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SkeletonBox(width: 160, height: 16, radius: 8),
-                            SizedBox(height: 6),
-                            SkeletonBox(width: 110, height: 11, radius: 6),
-                          ],
-                        ),
-                      ),
-                      SkeletonBox(width: 38, height: 38, radius: 19),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: AppColors.cardDecoration(radius: 18),
-                    child: const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            SkeletonBox(width: 120, height: 22, radius: 11),
-                            SkeletonBox(width: 78, height: 16, radius: 6),
-                          ],
-                        ),
-                        SizedBox(height: 12),
-                        SkeletonBox(width: 140, height: 22, radius: 6),
-                        SizedBox(height: 14),
-                        SkeletonBox(
-                            width: double.infinity, height: 170, radius: 14),
-                        SizedBox(height: 14),
-                        SkeletonBox(
-                            width: double.infinity, height: 48, radius: 14),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: List.generate(
-                      4,
-                      (i) => Expanded(
-                        child: Container(
-                          margin: EdgeInsets.only(right: i < 3 ? 8 : 0),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          decoration: AppColors.cardDecoration(radius: 16),
-                          child: const Column(
-                            children: [
-                              SkeletonBox(width: 40, height: 40, radius: 12),
-                              SizedBox(height: 8),
-                              SkeletonBox(width: 40, height: 10, radius: 5),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  /// Shared instant Loading Skeleton (GPU isolated 60fps shimmer)
+  Widget _buildSkeletonLoading() => const DashboardSkeletonView();
 
   Widget _buildErrorState() {
     return Column(
@@ -949,7 +888,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IosIconSquircle(
-                      icon: CupertinoIcons.wifi_exclamationmark,
+                      icon: LucideIcons.wifiOff,
                       color: AppColors.danger,
                       backgroundColor: AppColors.dangerBg,
                       size: 56,
@@ -978,7 +917,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     const SizedBox(height: 20),
                     IosPrimaryButton(
                       label: 'Coba Lagi',
-                      icon: CupertinoIcons.refresh,
+                      icon: LucideIcons.refreshCw,
                       height: 46,
                       onPressed: _loadInitialData,
                     ),

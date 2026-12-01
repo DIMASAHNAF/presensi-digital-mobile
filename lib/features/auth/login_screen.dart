@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/constants/app_version.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/school_branding.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ios_primitives.dart';
+import '../splash/force_update_screen.dart';
 import 'auth_router.dart';
 import 'register_screen.dart';
 
@@ -27,6 +30,28 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _firstTimeHint = false;
   String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAppVersion();
+  }
+
+  Future<void> _checkAppVersion() async {
+    try {
+      final appCfg = await ApiService.getAppConfig();
+      if (appCfg != null && mounted) {
+        final minBuild = (appCfg['min_build'] as num?)?.toInt() ?? 0;
+        if (kAppBuild < minBuild) {
+          Navigator.of(context).pushReplacement(
+            PageRouteBuilder(
+              pageBuilder: (_, __, ___) => const ForceUpdateScreen(),
+            ),
+          );
+        }
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -160,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Center(
                       child: IosStatusPill(
                         label: 'Biometrik & Geofencing Aktif',
-                        icon: CupertinoIcons.viewfinder,
+                        icon: LucideIcons.scanFace,
                         color: AppColors.brandTint,
                         backgroundColor: AppColors.infoBg,
                         borderColor: AppColors.infoBorder,
@@ -184,7 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Row(
                           children: [
                             Icon(
-                              CupertinoIcons.exclamationmark_circle_fill,
+                              LucideIcons.alertCircle,
                               color: AppColors.danger,
                               size: 18,
                             ),
@@ -223,7 +248,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         decoration: _inputDecoration(
                           hint: 'Masukkan NISN atau username siswa',
-                          icon: CupertinoIcons.person_crop_circle,
+                          icon: LucideIcons.user,
                         ),
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
@@ -252,15 +277,15 @@ class _LoginScreenState extends State<LoginScreen> {
                           hint: _firstTimeHint
                               ? 'Biarkan kosong untuk aktivasi perdana'
                               : 'Masukkan kata sandi akun',
-                          icon: CupertinoIcons.lock_fill,
+                          icon: LucideIcons.lock,
                           suffix: GestureDetector(
                             onTap: () => setState(
                                 () => _obscurePassword = !_obscurePassword),
                             behavior: HitTestBehavior.opaque,
                             child: Icon(
                               _obscurePassword
-                                  ? CupertinoIcons.eye_slash
-                                  : CupertinoIcons.eye,
+                                  ? LucideIcons.eyeOff
+                                  : LucideIcons.eye,
                               color: AppColors.textMuted,
                               size: 19,
                             ),
@@ -283,7 +308,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Row(
                           children: [
                             Icon(
-                              CupertinoIcons.sparkles,
+                              LucideIcons.sparkles,
                               size: 15,
                               color: AppColors.brandTint,
                             ),
@@ -309,7 +334,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Primary CTA
                     IosPrimaryButton(
                       label: 'Masuk',
-                      trailingIcon: CupertinoIcons.arrow_right_circle_fill,
+                      trailingIcon: LucideIcons.arrowRight,
                       isLoading: _isLoading,
                       onPressed: _handleLogin,
                       height: 52,
@@ -348,7 +373,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           IosIconSquircle(
-                            icon: CupertinoIcons.info_circle_fill,
+                            icon: LucideIcons.info,
                             color: AppColors.brandTint,
                             backgroundColor: AppColors.infoBg,
                             size: 32,
