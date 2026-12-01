@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -7,7 +8,7 @@ import '../../../core/models/session_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ios_primitives.dart';
 
-//  JADWAL PELAJARAN MINGGUAN — Left-Rail Timeline (Zero Box-in-Box Clutter)
+//  JADWAL PELAJARAN MINGGUAN — Open-Canvas Header + Minimalist iOS Inset-Grouped Timeline
 
 class JadwalItemData {
   final String jam;
@@ -65,12 +66,12 @@ class JadwalPelajaranWidget extends StatefulWidget {
 class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
   late int _selectedDayIndex;
 
-  static const List<String> _dayNames = [
-    'Senin',
-    'Selasa',
-    'Rabu',
-    'Kamis',
-    'Jumat',
+  static const List<String> _dayShortNames = [
+    'Sen',
+    'Sel',
+    'Rab',
+    'Kam',
+    'Jum',
   ];
 
   static const List<String> _hariKeys = [
@@ -96,19 +97,42 @@ class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
         .toList();
   }
 
-  bool _isItemActive(JadwalItemData item, bool isToday) {
-    if (!isToday) return false;
+  int? _parseMinutes(String raw) {
+    try {
+      final parts = raw.trim().split(':').map(int.parse).toList();
+      if (parts.length < 2) return null;
+      return parts[0] * 60 + parts[1];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int? _activeRemainingMinutes(JadwalItemData item, bool isToday) {
+    if (!isToday) return null;
+    final startMin = _parseMinutes(item.startStr);
+    final endMin = _parseMinutes(item.endStr);
+    if (startMin == null || endMin == null) return null;
     final now = DateTime.now();
     final nowMin = now.hour * 60 + now.minute;
-    try {
-      final startParts = item.startStr.split(':').map(int.parse).toList();
-      final endParts = item.endStr.split(':').map(int.parse).toList();
-      final startMin = startParts[0] * 60 + startParts[1];
-      final endMin = endParts[0] * 60 + endParts[1];
-      return nowMin >= startMin && nowMin < endMin;
-    } catch (_) {
-      return false;
+    if (nowMin >= startMin && nowMin < endMin) {
+      return endMin - nowMin;
     }
+    return null;
+  }
+
+  int? _findNextUpcomingIndex(List<JadwalItemData> items, bool isToday) {
+    if (!isToday) return null;
+    final now = DateTime.now();
+    final nowMin = now.hour * 60 + now.minute;
+    for (int i = 0; i < items.length; i++) {
+      final item = items[i];
+      if (item.isBreak) continue;
+      final startMin = _parseMinutes(item.startStr);
+      if (startMin != null && startMin > nowMin) {
+        return i;
+      }
+    }
+    return null;
   }
 
   String _shortTime(String raw, String fallback) {
@@ -123,119 +147,73 @@ class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
     final isTodaySelected = (nowWeekday >= 1 && nowWeekday <= 5) &&
         (_selectedDayIndex == nowWeekday - 1);
     final items = _getScheduleForDay(_selectedDayIndex);
+    final nextUpcomingIdx = _findNextUpcomingIndex(items, isTodaySelected);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: AppColors.cardDecoration(radius: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header: Lucide calendar icon + JADWAL PELAJARAN + Class Pill
-          Row(
-            children: [
-              IosIconSquircle(
-                icon: LucideIcons.calendarDays,
-                color: AppColors.brandTint,
-                backgroundColor: AppColors.infoBg,
-                size: 32,
-                iconSize: 16,
-                radius: 10,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'JADWAL PELAJARAN',
-                      style: GoogleFonts.inter(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textMain,
-                        letterSpacing: 0.4,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 1. Open-Canvas Section Header
+        IosSectionHeader(
+          title: 'JADWAL PELAJARAN',
+          trailingText: widget.namaKelas,
+        ),
+
+        const SizedBox(height: 10),
+
+        // 2. Clean Minimalist 5-Day Equal-Width Capsule Selector directly on canvas
+        Row(
+          children: List.generate(_dayShortNames.length, (idx) {
+            final isSelected = _selectedDayIndex == idx;
+            final isActualToday =
+                (nowWeekday >= 1 && nowWeekday <= 5) && (idx == nowWeekday - 1);
+
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: idx < 4 ? 6 : 0),
+                child: TactileScale(
+                  pressedScale: 0.95,
+                  onTap: () {
+                    if (_selectedDayIndex != idx) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _selectedDayIndex = idx);
+                    }
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.primaryBlue
+                          : (isActualToday
+                              ? AppColors.infoBg
+                              : AppColors.surface),
+                      borderRadius: BorderRadius.circular(11),
                     ),
-                    Text(
-                      'Roster kelas aktif',
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              IosStatusPill(
-                label: widget.namaKelas,
-                icon: LucideIcons.school,
-                color: AppColors.brandTint,
-                backgroundColor: AppColors.infoBg,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          // Day Selector Capsules
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: List.generate(_dayNames.length, (idx) {
-                final isSelected = _selectedDayIndex == idx;
-                final isActualToday =
-                    (nowWeekday >= 1 && nowWeekday <= 5) &&
-                        (idx == nowWeekday - 1);
-
-                return Padding(
-                  padding: const EdgeInsets.only(right: 7),
-                  child: TactileScale(
-                    onTap: () => setState(() => _selectedDayIndex = idx),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 13, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.primaryBlue
-                            : (isActualToday
-                                ? AppColors.infoBg
-                                : AppColors.surfaceElevated),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isSelected
-                              ? AppColors.primaryBlue
-                              : (isActualToday
-                                  ? AppColors.infoBorder
-                                  : AppColors.separator),
-                          width: 0.9,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (isActualToday) ...[
-                            Container(
-                              width: 5.5,
-                              height: 5.5,
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? Colors.white
-                                    : AppColors.brandTint,
-                                shape: BoxShape.circle,
-                              ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (isActualToday) ...[
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppColors.brandTint,
+                              shape: BoxShape.circle,
                             ),
-                            const SizedBox(width: 5),
-                          ],
-                          Text(
-                            _dayNames[idx],
+                          ),
+                          const SizedBox(width: 5),
+                        ],
+                        Flexible(
+                          child: Text(
+                            _dayShortNames[idx],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.inter(
                               fontSize: 12,
-                              fontWeight: isSelected
+                              fontWeight: isSelected || isActualToday
                                   ? FontWeight.w700
                                   : FontWeight.w600,
                               color: isSelected
@@ -245,279 +223,301 @@ class _JadwalPelajaranWidgetState extends State<JadwalPelajaranWidget> {
                                       : AppColors.textSecondary),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                );
-              }),
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          // Hairline Left-Rail Timeline List (no box-in-box nesting)
-          if (items.isEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(12),
+                ),
               ),
-              child: Column(
-                children: [
-                  Icon(LucideIcons.calendarX,
-                      size: 26, color: AppColors.textMuted),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tidak ada jadwal pelajaran',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+            );
+          }),
+        ),
+
+        const SizedBox(height: 10),
+
+        // 3. Single Flat Inset-Grouped Timeline Card
+        if (items.isEmpty)
+          IosInsetGroupedList(
+            children: [
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 26, horizontal: 16),
+                child: Column(
+                  children: [
+                    Icon(
+                      LucideIcons.calendarX,
+                      size: 24,
                       color: AppColors.textMuted,
                     ),
-                  ),
-                ],
-              ),
-            )
-          else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => Divider(
-                height: 1,
-                thickness: 0.7,
-                color: AppColors.separator,
-              ),
-              itemBuilder: (context, index) {
-                final it = items[index];
-                final isActive = _isItemActive(it, isTodaySelected);
-
-                if (it.isBreak) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 54,
-                          child: Text(
-                            _shortTime(it.startStr, it.jam),
-                            style: GoogleFonts.jetBrainsMono(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Icon(
-                          LucideIcons.coffee,
-                          size: 14,
-                          color: AppColors.warning,
-                        ),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Text(
-                            it.mapel,
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
+                    const SizedBox(height: 8),
+                    Text(
+                      'Tidak ada jadwal pelajaran',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textMuted,
+                      ),
                     ),
-                  );
-                }
+                  ],
+                ),
+              ),
+            ],
+          )
+        else
+          IosInsetGroupedList(
+            dividerIndent: 78,
+            children: List.generate(items.length, (index) {
+              final it = items[index];
+              final remMins = _activeRemainingMinutes(it, isTodaySelected);
+              final isActive = remMins != null;
+              final isNext = !isActive && nextUpcomingIdx == index;
 
-                return Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isActive ? 10 : 2,
-                    vertical: 11,
-                  ),
-                  decoration: isActive
-                      ? BoxDecoration(
-                          color: AppColors.successBg,
-                          borderRadius: BorderRadius.circular(12),
-                        )
-                      : null,
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Left Accent Rail
-                        Container(
-                          width: 3,
-                          decoration: BoxDecoration(
-                            color: isActive
-                                ? AppColors.success
-                                : AppColors.brandTint.withOpacity(0.28),
-                            borderRadius: BorderRadius.circular(2),
+              if (it.isBreak) {
+                return Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 52,
+                        child: Text(
+                          _shortTime(it.startStr, it.jam),
+                          style: GoogleFonts.jetBrainsMono(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textMuted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
-                        const SizedBox(width: 10),
-
-                        // Compact Tabular Time Column
-                        SizedBox(
-                          width: 56,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                _shortTime(it.startStr, it.jam),
-                                style: GoogleFonts.jetBrainsMono(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: isActive
-                                      ? AppColors.success
-                                      : AppColors.textMain,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures()
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                _shortTime(it.endStr, it.lesLabel),
-                                style: GoogleFonts.jetBrainsMono(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w500,
-                                  color: isActive
-                                      ? AppColors.success
-                                      : AppColors.textMuted,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures()
-                                  ],
-                                ),
-                              ),
-                            ],
+                      ),
+                      const SizedBox(width: 12),
+                      Icon(
+                        LucideIcons.coffee,
+                        size: 14.5,
+                        color: AppColors.warning,
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          it.mapel,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-
-                        const SizedBox(width: 10),
-
-                        // Subject + Teacher + Room
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      it.mapel,
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: isActive
-                                            ? AppColors.success
-                                            : AppColors.textMain,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  if (isActive)
-                                    Container(
-                                      margin: const EdgeInsets.only(left: 6),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 7, vertical: 2.5),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.success,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        'Berlangsung',
-                                        style: GoogleFonts.inter(
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    )
-                                  else if (widget.sudahHadir && isTodaySelected)
-                                    Container(
-                                      margin: const EdgeInsets.only(left: 6),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 7, vertical: 2.5),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.successBg,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        'Hadir',
-                                        style: GoogleFonts.inter(
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.success,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 3),
-                              Row(
-                                children: [
-                                  Icon(
-                                    LucideIcons.user,
-                                    size: 11.5,
-                                    color: AppColors.textMuted,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      it.guru,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 11.5,
-                                        color: AppColors.textSecondary,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  Icon(
-                                    LucideIcons.mapPin,
-                                    size: 11.5,
-                                    color: AppColors.textMuted,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      '${it.lesLabel} • ${it.ruangan}',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 11,
-                                        color: AppColors.textMuted,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 );
-              },
-            ),
-        ],
-      ),
+              }
+
+              return Container(
+                color: isActive
+                    ? AppColors.successBg.withOpacity(0.65)
+                    : Colors.transparent,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Minimal Left Hairline Accent Rail
+                      Container(
+                        width: 2.5,
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? AppColors.success
+                              : (isNext
+                                  ? AppColors.brandTint
+                                  : AppColors.brandTint.withOpacity(0.26)),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+
+                      // Compact Tabular Time Column
+                      SizedBox(
+                        width: 50,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              _shortTime(it.startStr, it.jam),
+                              style: GoogleFonts.jetBrainsMono(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: isActive
+                                    ? AppColors.success
+                                    : AppColors.textMain,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              _shortTime(it.endStr, it.lesLabel),
+                              style: GoogleFonts.jetBrainsMono(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                                color: isActive
+                                    ? AppColors.success
+                                    : AppColors.textMuted,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      // Subject + Live Standing Pill + Teacher & Room
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    it.mapel,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isActive
+                                          ? AppColors.success
+                                          : AppColors.textMain,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (isActive) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2.5),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.success,
+                                      borderRadius: BorderRadius.circular(
+                                          AppColors.radiusPill),
+                                    ),
+                                    child: Text(
+                                      remMins >= 1
+                                          ? 'Berlangsung • $remMins mnt'
+                                          : 'Berlangsung',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ] else if (isNext) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2.5),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.infoBg,
+                                      borderRadius: BorderRadius.circular(
+                                          AppColors.radiusPill),
+                                    ),
+                                    child: Text(
+                                      'Berikutnya',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.brandTint,
+                                      ),
+                                    ),
+                                  ),
+                                ] else if (widget.sudahHadir &&
+                                    isTodaySelected) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2.5),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.successBg,
+                                      borderRadius: BorderRadius.circular(
+                                          AppColors.radiusPill),
+                                    ),
+                                    child: Text(
+                                      'Hadir',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.success,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Row(
+                              children: [
+                                Icon(
+                                  LucideIcons.user,
+                                  size: 11.5,
+                                  color: AppColors.textMuted,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    it.guru,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11.5,
+                                      color: AppColors.textSecondary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Icon(
+                                  LucideIcons.mapPin,
+                                  size: 11.5,
+                                  color: AppColors.textMuted,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    '${it.lesLabel} • ${it.ruangan}',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      color: AppColors.textMuted,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ),
+      ],
     );
   }
 }

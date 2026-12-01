@@ -12,6 +12,7 @@ import '../../../../core/models/session_model.dart';
 import '../../../../core/models/user_model.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/services/theme_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ios_primitives.dart';
 import '../dialogs/classmate_detail_dialog.dart';
@@ -20,11 +21,10 @@ import '../dialogs/notification_sheet.dart';
 import '../widgets/campus_map_widget.dart';
 import '../widgets/jadwal_pelajaran_widget.dart';
 
-//  BERANDA TAB — Enterprise iOS 18 High-Craft Layout
-//  • Compact Greeting Bar (StudentAvatar + Pulsing Status + Lucide Bell)
-//  • Hero Presensi Hari Ini Card + Real Google Maps + Bouncing GPS Pin + 60fps Clock
-//  • Asymmetric High-Signal Bento Row (Semester Attendance % + Rekap & Panduan)
-//  • Teman Sekelas Story Strip + Left-Rail Timeline Jadwal Pelajaran
+//  BERANDA TAB — Minimalist iOS 18 Open-Canvas + Unified Hero Sheet
+//  • Compact Open Greeting Bar (StudentAvatar + Quick Theme Switch + Bell)
+//  • Unified Hero Attendance Card (Status + Map + CTA + Integrated Standing & Actions)
+//  • Open-Canvas Teman Sekelas Story Strip + Open-Canvas Left-Rail Jadwal Pelajaran
 
 class BerandaTab extends StatefulWidget {
   final DashboardFullModel data;
@@ -99,44 +99,37 @@ class _BerandaTabState extends State<BerandaTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Greeting Bar
+          // 1. Minimalist Open Greeting Bar
           _buildCompactGreetingHeader(user)
               .animate()
-              .fadeIn(duration: 260.ms, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 240.ms, curve: Curves.easeOutCubic),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
-          // 2. Hero Card — Presensi Hari Ini & Live Campus Map
+          // 2. Unified Hero Card — Presensi Hari Ini, Live Map & Integrated Standing Strip
           _buildPresensiCard(user, sesi, hasSesi, sudahHadir)
               .animate()
-              .fadeIn(duration: 300.ms, delay: 40.ms, curve: Curves.easeOutCubic)
+              .fadeIn(duration: 280.ms, delay: 30.ms, curve: Curves.easeOutCubic)
               .slideY(
-                begin: 0.025,
+                begin: 0.02,
                 end: 0,
-                duration: 300.ms,
-                delay: 40.ms,
+                duration: 280.ms,
+                delay: 30.ms,
                 curve: Curves.easeOutCubic,
               ),
 
-          const SizedBox(height: 14),
-
-          // 3. Asymmetric High-Signal Bento Row (Kehadiran % + Rekap & Panduan)
-          _buildAsymmetricBento()
-              .animate()
-              .fadeIn(duration: 300.ms, delay: 80.ms, curve: Curves.easeOutCubic),
-
-          // 4. Teman Sekelas Hari Ini (Horizontal Story Strip)
+          // 3. Open-Canvas Teman Sekelas Horizontal Strip (No Wrapping Box)
           if (widget.data.temanSekelas.isNotEmpty) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 20),
             _buildTemanSekelasStoryRow(user)
                 .animate()
                 .fadeIn(
-                    duration: 300.ms, delay: 110.ms, curve: Curves.easeOutCubic),
+                    duration: 280.ms, delay: 70.ms, curve: Curves.easeOutCubic),
           ],
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 20),
 
-          // 5. Jadwal Pelajaran Mingguan
+          // 4. Open-Canvas Jadwal Header + Inset-Grouped Left-Rail Timeline
           JadwalPelajaranWidget(
             activeSession: sesi,
             namaKelas: user.kelas,
@@ -145,7 +138,7 @@ class _BerandaTabState extends State<BerandaTab> {
           )
               .animate()
               .fadeIn(
-                  duration: 300.ms, delay: 140.ms, curve: Curves.easeOutCubic),
+                  duration: 280.ms, delay: 110.ms, curve: Curves.easeOutCubic),
         ],
       ),
     );
@@ -162,8 +155,8 @@ class _BerandaTabState extends State<BerandaTab> {
           child: StudentAvatar(
             imageUrl: avatarUrl,
             name: user.nama,
-            size: 46,
-            fontSize: 15,
+            size: 42,
+            fontSize: 14,
             dotColor: user.isFaceEnrolled
                 ? AppColors.success
                 : AppColors.warning,
@@ -171,7 +164,7 @@ class _BerandaTabState extends State<BerandaTab> {
           ),
         ),
 
-        const SizedBox(width: 12),
+        const SizedBox(width: 11),
 
         // Greeting & Biometric Status
         Expanded(
@@ -190,15 +183,15 @@ class _BerandaTabState extends State<BerandaTab> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               Row(
                 children: [
                   if (user.isFaceEnrolled)
-                    PulsingDot(color: AppColors.success, size: 6.5)
+                    PulsingDot(color: AppColors.success, size: 6)
                   else
                     Container(
-                      width: 6.5,
-                      height: 6.5,
+                      width: 6,
+                      height: 6,
                       decoration: BoxDecoration(
                         color: AppColors.warning,
                         shape: BoxShape.circle,
@@ -211,7 +204,7 @@ class _BerandaTabState extends State<BerandaTab> {
                           ? 'Wajah terdaftar • ${user.kelas}'
                           : 'Belum rekam wajah • ${user.kelas}',
                       style: GoogleFonts.inter(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: user.isFaceEnrolled
                             ? AppColors.success
@@ -227,9 +220,11 @@ class _BerandaTabState extends State<BerandaTab> {
           ),
         ),
 
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
 
-        // Notification Bell
+        // Minimal Quick iOS Theme Switcher + Notification Bell
+        const _QuickThemeToggle(),
+        const SizedBox(width: 8),
         _NotificationBell(
           onTap: () {
             HapticFeedback.lightImpact();
@@ -279,26 +274,53 @@ class _BerandaTabState extends State<BerandaTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top Row: Session Status Pill + Isolated 60fps Live WIB Clock
+          // Top Row: Clean Open-Type Session Status (No Boxed Badge) + Isolated 60fps Clock
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Flexible(
-                child: IosStatusPill(
-                  label: hasSesi
-                      ? (sudahHadir
-                          ? 'Presensi Tercatat'
-                          : 'Sesi Presensi Aktif')
-                      : 'Di Luar Jam Presensi',
-                  showDot: true,
-                  pulseDot: hasSesi && !sudahHadir,
-                  color: hasSesi
-                      ? (sudahHadir ? AppColors.success : AppColors.brandTint)
-                      : AppColors.warningText,
-                  backgroundColor: hasSesi
-                      ? (sudahHadir ? AppColors.successBg : AppColors.infoBg)
-                      : AppColors.warningBg,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (hasSesi && !sudahHadir)
+                        PulsingDot(color: AppColors.brandTint, size: 7)
+                      else
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: hasSesi
+                                ? AppColors.success
+                                : AppColors.warningText,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      const SizedBox(width: 7),
+                      Flexible(
+                        child: Text(
+                          hasSesi
+                              ? (sudahHadir
+                                  ? 'Presensi Tercatat'
+                                  : 'Sesi Presensi Aktif')
+                              : 'Di Luar Jam Presensi',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: hasSesi
+                                ? (sudahHadir
+                                    ? AppColors.success
+                                    : AppColors.brandTint)
+                                : AppColors.warningText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -503,7 +525,174 @@ class _BerandaTabState extends State<BerandaTab> {
               onPressed: widget.onOpenScanner,
             ),
           ],
+
+          // Integrated Minimalist Standing + Utility Action Strip (No Extra Bento Card-itis)
+          _buildIntegratedStandingStrip(),
         ],
+      ),
+    );
+  }
+
+  /// Concise integrated footer inside Hero card replacing redundant boxed bento tiles.
+  Widget _buildIntegratedStandingStrip() {
+    final stats = widget.data.stats;
+    final pctColor = AppColors.attendanceStatusColor(stats.persentase);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 14),
+        Divider(height: 0.8, thickness: 0.6, color: AppColors.separator),
+        const SizedBox(height: 12),
+
+        // Tappable Attendance Summary Strip -> Opens Kehadiran Tab
+        TactileScale(
+          pressedScale: 0.985,
+          onTap: widget.onOpenKehadiran,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'KEHADIRAN SEMESTER',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textMuted,
+                        letterSpacing: 0.55,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${stats.persentase}%',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: pctColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 13.5,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(
+                  height: 5,
+                  child: Row(
+                    children: [
+                      if (stats.hadir > 0)
+                        Expanded(
+                          flex: stats.hadir,
+                          child: Container(color: AppColors.success),
+                        ),
+                      if (stats.izin > 0)
+                        Expanded(
+                          flex: stats.izin,
+                          child: Container(color: AppColors.warning),
+                        ),
+                      if (stats.sakit > 0)
+                        Expanded(
+                          flex: stats.sakit,
+                          child: Container(color: AppColors.info),
+                        ),
+                      if (stats.alpa > 0)
+                        Expanded(
+                          flex: stats.alpa,
+                          child: Container(color: AppColors.danger),
+                        ),
+                      if (stats.total == 0)
+                        Expanded(
+                          child: Container(color: AppColors.surfaceMuted),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        // Compact Rekap & Panduan Minimal Tinted Pills (Zero Izin Button)
+        Row(
+          children: [
+            Expanded(
+              child: _buildMinimalUtilityPill(
+                icon: LucideIcons.fileBarChart2,
+                label: 'Rekap',
+                color: AppColors.brandTint,
+                backgroundColor: AppColors.infoBg,
+                onTap: widget.onOpenRekap,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildMinimalUtilityPill(
+                icon: LucideIcons.bookOpen,
+                label: 'Panduan',
+                color: AppColors.warningText,
+                backgroundColor: AppColors.warningBg,
+                onTap: () {
+                  if (widget.onOpenPanduan != null) {
+                    widget.onOpenPanduan!();
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMinimalUtilityPill({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required Color backgroundColor,
+    required VoidCallback onTap,
+  }) {
+    return TactileScale(
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 15.5, color: color),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -557,426 +746,175 @@ class _BerandaTabState extends State<BerandaTab> {
     }
   }
 
-  /// Asymmetric High-Signal Bento Row (replaces repetitive 4-box pastel squircle grid).
-  /// Left (60%): Live Semester Attendance Ratio Card -> taps to Kehadiran tab.
-  /// Right (40%): Two stacked contextual utility tiles (Rekap + Panduan). Zero Izin button.
-  Widget _buildAsymmetricBento() {
-    final stats = widget.data.stats;
-    final pctColor = AppColors.attendanceStatusColor(stats.persentase);
-
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Left: High-Signal Semester Attendance Bento Card
-          Expanded(
-            flex: 6,
-            child: TactileScale(
-              onTap: widget.onOpenKehadiran,
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: AppColors.cardDecoration(radius: 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'KEHADIRAN SEMESTER',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textMuted,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          LucideIcons.chevronRight,
-                          size: 14,
-                          color: AppColors.textMuted,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '${stats.persentase}%',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            color: pctColor,
-                            letterSpacing: -0.9,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            stats.persentase >= 75 ? 'Memenuhi' : 'Perlu naik',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: pctColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: SizedBox(
-                        height: 6,
-                        child: Row(
-                          children: [
-                            if (stats.hadir > 0)
-                              Expanded(
-                                flex: stats.hadir,
-                                child: Container(color: AppColors.success),
-                              ),
-                            if (stats.izin > 0)
-                              Expanded(
-                                flex: stats.izin,
-                                child: Container(color: AppColors.warning),
-                              ),
-                            if (stats.sakit > 0)
-                              Expanded(
-                                flex: stats.sakit,
-                                child: Container(color: AppColors.info),
-                              ),
-                            if (stats.alpa > 0)
-                              Expanded(
-                                flex: stats.alpa,
-                                child: Container(color: AppColors.danger),
-                              ),
-                            if (stats.total == 0)
-                              Expanded(
-                                child: Container(color: AppColors.surfaceMuted),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${stats.hadir} Hadir • ${stats.total} Sesi',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(width: 10),
-
-          // Right: Stacked Contextual Action Tiles
-          Expanded(
-            flex: 4,
-            child: Column(
-              children: [
-                Expanded(
-                  child: _buildBentoActionTile(
-                    icon: LucideIcons.fileBarChart2,
-                    label: 'Rekap',
-                    subtitle: 'Laporan',
-                    accentColor: AppColors.brandTint,
-                    accentBg: AppColors.infoBg,
-                    onTap: widget.onOpenRekap,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: _buildBentoActionTile(
-                    icon: LucideIcons.bookOpen,
-                    label: 'Panduan',
-                    subtitle: 'Aturan',
-                    accentColor: AppColors.warning,
-                    accentBg: AppColors.warningBg,
-                    onTap: () {
-                      if (widget.onOpenPanduan != null) {
-                        widget.onOpenPanduan!();
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBentoActionTile({
-    required IconData icon,
-    required String label,
-    required String subtitle,
-    required Color accentColor,
-    required Color accentBg,
-    required VoidCallback onTap,
-  }) {
-    return TactileScale(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: AppColors.cardDecoration(radius: 16),
-        child: Row(
-          children: [
-            IosIconSquircle(
-              icon: icon,
-              color: accentColor,
-              backgroundColor: accentBg,
-              size: 32,
-              iconSize: 16,
-              radius: 9,
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textMain,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
+  /// Open-Canvas Teman Sekelas Story Strip (Zero Outer Box Clutter)
   Widget _buildTemanSekelasStoryRow(UserModel user) {
     final list = widget.data.temanSekelas;
     if (list.isEmpty) return const SizedBox.shrink();
 
-    return Container(
-      decoration: AppColors.cardDecoration(radius: 18),
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Icon(
-                        LucideIcons.users,
-                        size: 16,
-                        color: AppColors.brandTint,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: RichText(
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          text: TextSpan(
-                            text: 'Teman Sekelas ',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textMain,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: '(${list.length})',
-                                style: GoogleFonts.jetBrainsMono(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                TactileScale(
-                  onTap: widget.onOpenTeman,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Lihat Semua',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.brandTint,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        LucideIcons.chevronRight,
-                        size: 14,
-                        color: AppColors.brandTint,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IosSectionHeader(
+          title: 'TEMAN SEKELAS (${list.length})',
+          actionLabel: 'Lihat Semua',
+          onAction: widget.onOpenTeman,
+        ),
 
-          const SizedBox(height: 12),
+        const SizedBox(height: 10),
 
-          SizedBox(
-            height: 86,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: list.length + 1,
-              separatorBuilder: (_, __) => const SizedBox(width: 11),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return TactileScale(
-                    onTap: _openEditProfile,
-                    child: SizedBox(
-                      width: 64,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.infoBg,
-                              border: Border.all(
-                                color: AppColors.brandTint,
-                                width: 1.4,
-                              ),
-                            ),
-                            child: Center(
-                              child: Icon(
-                                LucideIcons.edit3,
-                                color: AppColors.brandTint,
-                                size: 18,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Profilku',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.brandTint,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                final friend = list[index - 1];
-                final isHadir = friend.statusHariIni.toLowerCase() == 'hadir';
-                final isIzin = friend.statusHariIni.toLowerCase() == 'izin';
-                final isSakit = friend.statusHariIni.toLowerCase() == 'sakit';
-                final avatarUrl = _formatAvatarUrl(friend.avatar);
-                final shortName = friend.nama.trim().split(' ').first;
-
-                final Color ringColor = isHadir
-                    ? AppColors.success
-                    : isIzin
-                        ? AppColors.warning
-                        : isSakit
-                            ? AppColors.info
-                            : AppColors.surfaceMuted;
-
+        SizedBox(
+          height: 82,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: list.length + 1,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              if (index == 0) {
                 return TactileScale(
-                  onTap: () {
-                    ClassmateDetailDialog.show(
-                      context,
-                      classmate: friend,
-                      kelasNama: user.kelas,
-                    );
-                  },
+                  onTap: _openEditProfile,
                   child: SizedBox(
-                    width: 64,
+                    width: 60,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        StudentAvatar(
-                          imageUrl: avatarUrl,
-                          name: friend.nama,
-                          size: 52,
-                          fontSize: 13,
-                          ringColor: ringColor,
-                          ringWidth: isHadir ? 2.2 : 1.3,
-                          ringPadding: 2,
-                          dotColor: (isHadir || isIzin || isSakit)
-                              ? ringColor
-                              : null,
-                          dotBorderColor: AppColors.surface,
+                        Container(
+                          width: 50,
+                          height: 50,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.infoBg,
+                            border: Border.all(
+                              color: AppColors.brandTint.withOpacity(0.55),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              LucideIcons.edit3,
+                              color: AppColors.brandTint,
+                              size: 17,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          _toTitleCase(shortName),
+                          'Profilku',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: GoogleFonts.inter(
                             fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.brandTint,
                           ),
                         ),
                       ],
                     ),
                   ),
                 );
-              },
+              }
+
+              final friend = list[index - 1];
+              final isHadir = friend.statusHariIni.toLowerCase() == 'hadir';
+              final isIzin = friend.statusHariIni.toLowerCase() == 'izin';
+              final isSakit = friend.statusHariIni.toLowerCase() == 'sakit';
+              final avatarUrl = _formatAvatarUrl(friend.avatar);
+              final shortName = friend.nama.trim().split(' ').first;
+
+              final Color ringColor = isHadir
+                  ? AppColors.success
+                  : isIzin
+                      ? AppColors.warning
+                      : isSakit
+                          ? AppColors.info
+                          : AppColors.separator;
+
+              return TactileScale(
+                onTap: () {
+                  ClassmateDetailDialog.show(
+                    context,
+                    classmate: friend,
+                    kelasNama: user.kelas,
+                  );
+                },
+                child: SizedBox(
+                  width: 60,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      StudentAvatar(
+                        imageUrl: avatarUrl,
+                        name: friend.nama,
+                        size: 50,
+                        fontSize: 13,
+                        ringColor: ringColor,
+                        ringWidth: isHadir ? 2.0 : 1.0,
+                        ringPadding: 2,
+                        dotColor:
+                            (isHadir || isIzin || isSakit) ? ringColor : null,
+                        dotBorderColor: AppColors.background,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _toTitleCase(shortName),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickThemeToggle extends StatelessWidget {
+  const _QuickThemeToggle();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeService.mode,
+      builder: (context, mode, _) {
+        final isDark = mode == ThemeMode.dark ||
+            (mode == ThemeMode.system &&
+                MediaQuery.of(context).platformBrightness == Brightness.dark);
+        return TactileScale(
+          key: const ValueKey('quick_theme_toggle'),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            ThemeService.set(isDark ? ThemeMode.light : ThemeMode.dark);
+          },
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.separator.withOpacity(0.6),
+                width: 0.5,
+              ),
+            ),
+            child: Icon(
+              isDark ? LucideIcons.sun : LucideIcons.moonStar,
+              size: 16.5,
+              color: isDark ? AppColors.warning : AppColors.textSecondary,
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -1015,19 +953,19 @@ class _NotificationBellState extends State<_NotificationBell> {
         clipBehavior: Clip.none,
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: AppColors.surface,
               shape: BoxShape.circle,
               border: Border.all(
-                color: AppColors.separator,
-                width: 0.9,
+                color: AppColors.separator.withOpacity(0.6),
+                width: 0.5,
               ),
             ),
             child: Icon(
               LucideIcons.bell,
-              size: 18,
+              size: 16.5,
               color: AppColors.brandTint,
             ),
           ),

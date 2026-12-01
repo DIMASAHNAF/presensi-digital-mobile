@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -236,7 +239,7 @@ class StudentAvatar extends StatelessWidget {
   }
 }
 
-/// Official Institutional School Brand Header
+/// Official Institutional School Brand Header (Translucent iOS Vibrancy Top Bar)
 /// Left: Real SMKN 1 Beringin crest + School Name & Portal Siswa
 /// Right: Real Kolaborasi Sumut Berkah partner logo (adaptive Light & Dark OLED)
 class SchoolBrandHeader extends StatelessWidget {
@@ -252,87 +255,86 @@ class SchoolBrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final schoolTitle = SchoolBranding.name.toUpperCase();
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: showBorder
-            ? Border(
-                bottom: BorderSide(
-                  color: AppColors.separator,
-                  width: 0.8,
-                ),
-              )
-            : null,
-      ),
-      child: Row(
-        children: [
-          // Left: Official SMKN 1 Beringin Crest + Name
-          Expanded(
+    return RepaintBoundary(
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            decoration: BoxDecoration(
+              color: AppColors.surface.withOpacity(AppColors.isDark ? 0.78 : 0.84),
+              border: showBorder
+                  ? Border(
+                      bottom: BorderSide(
+                        color: AppColors.separator,
+                        width: 0.5,
+                      ),
+                    )
+                  : null,
+            ),
             child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: AppColors.infoBg,
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(
-                      color: AppColors.brandTint.withOpacity(0.18),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Icon(
-                      LucideIcons.school,
-                      size: 18,
-                      color: AppColors.brandTint,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
+                // Left: Official SMKN 1 Beringin Crest (borderless minimalist) + Name
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+                  child: Row(
                     children: [
-                      Text(
-                        schoolTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textMain,
-                          letterSpacing: -0.15,
+                      SizedBox(
+                        width: 30,
+                        height: 30,
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.medium,
+                          errorBuilder: (_, __, ___) => Icon(
+                            LucideIcons.school,
+                            size: 20,
+                            color: AppColors.brandTint,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 1),
-                      Text(
-                        subtitle ?? 'Portal Siswa',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.brandTint,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              schoolTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textMain,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              subtitle ?? 'Portal Siswa',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
+
+                const SizedBox(width: 8),
+
+                // Right: Official Kolaborasi Sumut Berkah Logo
+                const KolaborasiSumutLogo(height: 19),
               ],
             ),
           ),
-
-          const SizedBox(width: 8),
-
-          // Right: Official Kolaborasi Sumut Berkah Logo
-          const KolaborasiSumutLogo(height: 22),
-        ],
+        ),
       ),
     );
   }
@@ -650,5 +652,515 @@ class IosPrimaryButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// MINIMALIST iOS 18 PRIMITIVES (Open-canvas sections, Inset Grouped Lists, Ring)
+// -----------------------------------------------------------------------------
+
+/// Clean open-canvas Apple Settings-style section heading with optional trailing action or label.
+class IosSectionHeader extends StatelessWidget {
+  final String title;
+  final String? trailingText;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final EdgeInsetsGeometry padding;
+
+  const IosSectionHeader({
+    super.key,
+    required this.title,
+    this.trailingText,
+    this.actionLabel,
+    this.onAction,
+    this.padding = const EdgeInsets.symmetric(horizontal: 4),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: padding,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textMuted,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(width: 8),
+            TactileScale(
+              onTap: onAction,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      actionLabel!,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brandTint,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 13.5,
+                      color: AppColors.brandTint,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ] else if (trailingText != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              trailingText!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Flat Apple Inset-Grouped container separating rows cleanly via hairline dividers.
+class IosInsetGroupedList extends StatelessWidget {
+  final List<Widget> children;
+  final double radius;
+  final double dividerIndent;
+  final Color? backgroundColor;
+
+  const IosInsetGroupedList({
+    super.key,
+    required this.children,
+    this.radius = 16,
+    this.dividerIndent = 16,
+    this.backgroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: AppColors.cardDecoration(
+        radius: radius,
+        color: backgroundColor,
+        elevated: false,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (int i = 0; i < children.length; i++) ...[
+            children[i],
+            if (i < children.length - 1)
+              Divider(
+                height: 0.6,
+                thickness: 0.6,
+                indent: dividerIndent,
+                color: AppColors.separator,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Native Cupertino-style soft-filled search bar with zero borders or shadows.
+class IosSearchField extends StatelessWidget {
+  final TextEditingController controller;
+  final String placeholder;
+  final ValueChanged<String> onChanged;
+  final VoidCallback? onClear;
+
+  const IosSearchField({
+    super.key,
+    required this.controller,
+    required this.placeholder,
+    required this.onChanged,
+    this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = AppColors.isDark
+        ? const Color(0xFF1C1C1E)
+        : const Color(0xFFE9EEF5);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: TextField(
+        controller: controller,
+        onChanged: onChanged,
+        style: GoogleFonts.inter(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textMain,
+        ),
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: placeholder,
+          hintStyle: GoogleFonts.inter(
+            fontSize: 13,
+            color: AppColors.textMuted,
+          ),
+          prefixIcon: Icon(
+            LucideIcons.search,
+            size: 16.5,
+            color: AppColors.textMuted,
+          ),
+          prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 38),
+          suffixIcon: controller.text.trim().isNotEmpty
+              ? GestureDetector(
+                  onTap: () {
+                    controller.clear();
+                    if (onClear != null) {
+                      onClear!();
+                    } else {
+                      onChanged('');
+                    }
+                  },
+                  behavior: HitTestBehavior.opaque,
+                  child: Icon(
+                    LucideIcons.xCircle,
+                    size: 16,
+                    color: AppColors.textMuted,
+                  ),
+                )
+              : null,
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 11,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Authentic iOS 18 sliding capsule segmented control.
+class IosSegmentedControl<T> extends StatelessWidget {
+  final Map<T, String> segments;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  const IosSegmentedControl({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final trackColor = AppColors.isDark
+        ? AppColors.surfaceElevated
+        : const Color(0xFFE7ECF3);
+    final thumbColor =
+        AppColors.isDark ? const Color(0xFF3A3A3C) : Colors.white;
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: trackColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: segments.entries.map((entry) {
+          final isSelected = entry.key == selected;
+          return Expanded(
+            child: TactileScale(
+              pressedScale: 0.96,
+              onTap: () {
+                if (!isSelected) {
+                  HapticFeedback.selectionClick();
+                  onChanged(entry.key);
+                }
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 190),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.center,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 7.5),
+                decoration: BoxDecoration(
+                  color: isSelected ? thumbColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9.5),
+                  boxShadow: isSelected && !AppColors.isDark
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.06),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Text(
+                  entry.value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    fontSize: 11.5,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected
+                        ? AppColors.textMain
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+/// Standardized iOS 18 bottom sheet container with top grabber, crisp header, and close glyph.
+class IosSheetContainer extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget child;
+  final double maxHeightFactor;
+  final EdgeInsetsGeometry bodyPadding;
+
+  const IosSheetContainer({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.child,
+    this.maxHeightFactor = 0.88,
+    this.bodyPadding = EdgeInsets.zero,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final screenH = MediaQuery.of(context).size.height;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      child: Container(
+        constraints: BoxConstraints(maxHeight: screenH * maxHeightFactor),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const IosSheetGrabber(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textMain,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        if (subtitle != null && subtitle!.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  TactileScale(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.separator,
+                          width: 0.6,
+                        ),
+                      ),
+                      child: Icon(
+                        LucideIcons.x,
+                        size: 15,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: bodyPadding,
+                child: child,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Minimalist Apple-Fitness-style circular progress ring with optional Dapodik threshold notch.
+class IosCircularProgressRing extends StatelessWidget {
+  final double progress;
+  final double? targetMarker;
+  final Color color;
+  final Color? trackColor;
+  final double size;
+  final double strokeWidth;
+  final Widget? child;
+
+  const IosCircularProgressRing({
+    super.key,
+    required this.progress,
+    this.targetMarker = 0.75,
+    required this.color,
+    this.trackColor,
+    this.size = 74,
+    this.strokeWidth = 7,
+    this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _CircularRingPainter(
+          progress: progress.clamp(0.0, 1.0),
+          targetMarker: targetMarker,
+          color: color,
+          trackColor: trackColor ?? AppColors.surfaceMuted,
+          strokeWidth: strokeWidth,
+          tickColor: AppColors.textSecondary,
+        ),
+        child: Center(child: child),
+      ),
+    );
+  }
+}
+
+class _CircularRingPainter extends CustomPainter {
+  final double progress;
+  final double? targetMarker;
+  final Color color;
+  final Color trackColor;
+  final double strokeWidth;
+  final Color tickColor;
+
+  const _CircularRingPainter({
+    required this.progress,
+    required this.targetMarker,
+    required this.color,
+    required this.trackColor,
+    required this.strokeWidth,
+    required this.tickColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress > 0) {
+      final arcPaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        math.pi * 2 * progress,
+        false,
+        arcPaint,
+      );
+    }
+
+    if (targetMarker != null && targetMarker! > 0 && targetMarker! < 1) {
+      final angle = -math.pi / 2 + (math.pi * 2 * targetMarker!);
+      final inner = radius - strokeWidth * 0.62;
+      final outer = radius + strokeWidth * 0.62;
+      final p1 = Offset(
+        center.dx + inner * math.cos(angle),
+        center.dy + inner * math.sin(angle),
+      );
+      final p2 = Offset(
+        center.dx + outer * math.cos(angle),
+        center.dy + outer * math.sin(angle),
+      );
+      final tickPaint = Paint()
+        ..color = tickColor.withOpacity(0.55)
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(p1, p2, tickPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CircularRingPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.color != color ||
+        oldDelegate.trackColor != trackColor ||
+        oldDelegate.targetMarker != targetMarker;
   }
 }

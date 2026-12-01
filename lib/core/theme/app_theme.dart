@@ -237,7 +237,8 @@ class AppColors {
   static const double radiusSheet = 24.0;
   static const double radiusPill = 999.0;
 
-  /// Hairline subtle iOS grouped card decoration (clean surface, 8% separator border, light micro-shadow).
+  /// Minimalist iOS grouped decoration: flat crisp surface + whisper hairline by default;
+  /// soft 2-layer Apple elevation shadow only when `elevated: true`.
   static BoxDecoration cardDecoration({
     double radius = radiusCard,
     Color? color,
@@ -248,16 +249,24 @@ class AppColors {
       color: color ?? surface,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(
-        color: borderColor ?? (isDark ? border : separator),
-        width: 0.8,
+        color: borderColor ??
+            (isDark
+                ? border.withOpacity(0.75)
+                : separator.withOpacity(0.55)),
+        width: 0.6,
       ),
-      boxShadow: isDark
+      boxShadow: (isDark || !elevated)
           ? null
           : [
               BoxShadow(
-                color: shadow.withOpacity(elevated ? 0.045 : 0.025),
-                blurRadius: elevated ? 16 : 10,
-                offset: Offset(0, elevated ? 4 : 2),
+                color: shadow.withOpacity(0.045),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+              BoxShadow(
+                color: shadow.withOpacity(0.02),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
               ),
             ],
     );

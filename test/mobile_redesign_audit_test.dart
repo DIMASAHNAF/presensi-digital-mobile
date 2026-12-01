@@ -14,8 +14,11 @@ import 'package:presensi_smkn1_beringin/core/services/location_service.dart';
 import 'package:presensi_smkn1_beringin/core/services/storage_service.dart';
 import 'package:presensi_smkn1_beringin/core/services/theme_service.dart';
 import 'package:presensi_smkn1_beringin/core/theme/app_theme.dart';
+import 'package:presensi_smkn1_beringin/core/widgets/ios_primitives.dart';
 import 'package:presensi_smkn1_beringin/features/auth/login_screen.dart';
+import 'package:presensi_smkn1_beringin/features/dashboard/dialogs/panduan_sheet.dart';
 import 'package:presensi_smkn1_beringin/features/dashboard/tabs/beranda_tab.dart';
+import 'package:presensi_smkn1_beringin/features/dashboard/tabs/kehadiran_tab.dart';
 import 'package:presensi_smkn1_beringin/features/dashboard/tabs/profil_tab.dart';
 import 'package:presensi_smkn1_beringin/features/dashboard/widgets/campus_map_widget.dart';
 import 'package:presensi_smkn1_beringin/features/splash/splash_screen.dart';
@@ -364,6 +367,177 @@ void main() {
         // Drain LoginScreen staggered flutter_animate entrance timers cleanly
         await tester.pump(const Duration(milliseconds: 800));
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'PanduanSheet exposes iOS Theme switcher, live readiness diagnostics & rules cleanly on 360dp Light & Dark',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() async {
+          await ThemeService.set(ThemeMode.light);
+          AppColors.configure(Brightness.light);
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final sample = _buildSampleDashboard();
+        final geo = GeofenceResult(
+          isInside: true,
+          distanceMeters: 4,
+          isMocked: false,
+        );
+
+        for (final brightness in [Brightness.light, Brightness.dark]) {
+          AppColors.configure(brightness);
+          await ThemeService.set(
+            brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+          );
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: brightness == Brightness.dark
+                  ? AppTheme.darkTheme
+                  : AppTheme.lightTheme,
+              home: Scaffold(
+                body: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: PanduanSheet(
+                    data: sample,
+                    geofenceResult: geo,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 250));
+
+          expect(tester.takeException(), isNull);
+          expect(find.text('Panduan & Tampilan'), findsOneWidget);
+          expect(find.text('TAMPILAN & TEMA iOS'), findsOneWidget);
+          expect(find.text('KESIAPAN PRESENSI SAAT INI'), findsOneWidget);
+          expect(find.text('ATURAN RESMI PRESENSI'), findsOneWidget);
+          expect(find.text('Sistem'), findsOneWidget);
+          expect(find.text('Terang'), findsOneWidget);
+          expect(find.text('Gelap OLED'), findsOneWidget);
+          expect(find.text('Area Valid • 4m'), findsOneWidget);
+        }
+
+        // Verify tapping 'Gelap OLED' segmented switch updates ThemeService cleanly
+        await ThemeService.set(ThemeMode.light);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(ThemeService.mode.value, ThemeMode.light);
+        await tester.tap(find.text('Gelap OLED'));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(ThemeService.mode.value, ThemeMode.dark);
+      },
+    );
+
+    testWidgets(
+      'BerandaTab quick theme toggle switches Light <-> Dark cleanly on tap',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() async {
+          await ThemeService.set(ThemeMode.light);
+          AppColors.configure(Brightness.light);
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        AppColors.configure(Brightness.light);
+        await ThemeService.set(ThemeMode.light);
+        final sample = _buildSampleDashboard();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: BerandaTab(
+                data: sample,
+                geofenceResult: null,
+                currentTimeWIB: '13:15:00 WIB',
+                onOpenScanner: () {},
+                onOpenRekap: () {},
+                onOpenKehadiran: () {},
+                onOpenTeman: () {},
+                onOpenPanduan: () {},
+                onProfileUpdated: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(find.byKey(const ValueKey('quick_theme_toggle')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('quick_theme_toggle')));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(ThemeService.mode.value, ThemeMode.dark);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      },
+    );
+
+    testWidgets(
+      'KehadiranTab renders IosCircularProgressRing, Dapodik strip & IosInsetGroupedList cleanly on 360dp Light & Dark',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          AppColors.configure(Brightness.light);
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final base = _buildSampleDashboard();
+        final sampleWithRiwayat = DashboardFullModel(
+          user: base.user,
+          stats: base.stats,
+          hasSesi: base.hasSesi,
+          sudahHadir: base.sudahHadir,
+          sesi: base.sesi,
+          geofencing: base.geofencing,
+          temanSekelas: base.temanSekelas,
+          totalTeman: base.totalTeman,
+          riwayat: const [
+            {
+              'id': 1,
+              'status': 'hadir',
+              'tanggal': '01 Des 2026',
+              'jam': '07:14',
+              'mapel': 'Pemrograman Perangkat Bergerak',
+              'guru': 'Ibu Sari Rahayu',
+              'distance': 12.0,
+            },
+          ],
+          jadwal: base.jadwal,
+          calendar: base.calendar,
+        );
+
+        for (final brightness in [Brightness.light, Brightness.dark]) {
+          AppColors.configure(brightness);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: brightness == Brightness.dark
+                  ? AppTheme.darkTheme
+                  : AppTheme.lightTheme,
+              home: Scaffold(
+                body: KehadiranTab(
+                  data: sampleWithRiwayat,
+                  onOpenRekap: () {},
+                ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 350));
+
+          expect(tester.takeException(), isNull);
+          expect(find.byType(IosCircularProgressRing), findsOneWidget);
+          expect(find.byType(IosInsetGroupedList), findsOneWidget);
+          expect(find.text('Standar Dapodik 75%'), findsOneWidget);
+          expect(find.text('Perlu Perhatian'), findsOneWidget);
+        }
       },
     );
   });

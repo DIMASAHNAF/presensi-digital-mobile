@@ -23,6 +23,7 @@ import '../auth/login_screen.dart';
 import '../enrollment/enroll_wajah_screen.dart';
 import '../scanner/scanner_screen.dart';
 import '../splash/force_update_screen.dart';
+import 'dialogs/panduan_sheet.dart';
 import 'dialogs/rekap_kehadiran_dialog.dart';
 import 'tabs/beranda_tab.dart';
 import 'tabs/kehadiran_tab.dart';
@@ -405,97 +406,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  /// Figcraft 17B — Panduan Kehadiran Modal
+  /// iOS 18 Minimalist Panduan & Tampilan Sheet (Live Theme + Readiness + Rules)
   void _showPanduanDialog() {
-    final radiusM = _data?.geofencing?.radiusMeters.toInt() ?? 110;
-    final rules = [
-      '1. Presensi pagi dibuka pukul 06:30 – 07:30 WIB (Tepat Waktu).',
-      '2. Pastikan berada di area sekolah (radius ${radiusM}m) atau WiFi resmi sekolah.',
-      '3. Matikan lokasi palsu (Fake GPS) sebelum memindai.',
-      '4. Hadapkan wajah lurus ke kamera ponsel dengan pencahayaan cukup.',
-      '5. Izin dan sakit diajukan langsung oleh Orang Tua ke Wali Kelas.',
-    ];
-
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: AppColors.surface,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 22),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  IosIconSquircle(
-                    icon: LucideIcons.bookOpen,
-                    color: AppColors.brandTint,
-                    backgroundColor: AppColors.infoBg,
-                    size: 38,
-                    iconSize: 18,
-                    radius: 11,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Panduan Kehadiran',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textMain,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        Text(
-                          'Aturan resmi SMK Negeri 1 Beringin',
-                          style: GoogleFonts.inter(
-                            fontSize: 11.5,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              for (final rule in rules) ...[
-                Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.separator),
-                  ),
-                  child: Text(
-                    rule,
-                    style: GoogleFonts.inter(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textMain,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              IosPrimaryButton(
-                label: 'Mengerti',
-                height: 46,
-                onPressed: () => Navigator.of(ctx).pop(),
-              ),
-            ],
-          ),
-        ),
-      ),
+    PanduanSheet.show(
+      context,
+      data: _data,
+      geofenceResult: _geofenceResult,
+      onOpenEnrollment: _openEnrollment,
+      onRefreshLocation: _refreshLocation,
     );
   }
 
@@ -781,87 +699,102 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Widget _buildIosBottomTabBar() {
     final bottomInset = MediaQuery.of(context).padding.bottom;
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: RepaintBoundary(
-        child: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              padding: EdgeInsets.fromLTRB(
-                  8, 6, 8, bottomInset > 0 ? bottomInset + 4 : 10),
-              decoration: BoxDecoration(
-                color: AppColors.tabBar,
-                border: Border(
-                  top: BorderSide(
-                    color: AppColors.separator,
-                    width: 0.7,
-                  ),
-                ),
-              ),
-              child: Row(
-                children: List.generate(_navItems.length, (index) {
-                  final item = _navItems[index];
-                  final isSelected = _currentIndex == index;
-                  final activeColor = AppColors.brandTint;
+    final glassFill = AppColors.isDark
+        ? const Color(0xCC1C1C1E)
+        : const Color(0xD9FFFFFF);
+    final rimColor = AppColors.isDark
+        ? Colors.white.withOpacity(0.12)
+        : Colors.white.withOpacity(0.88);
+    final activeSlotBg = AppColors.isDark
+        ? Colors.white.withOpacity(0.11)
+        : AppColors.primaryBlue.withOpacity(0.10);
 
-                  return Expanded(
-                    child: TactileScale(
-                      pressedScale: 0.92,
-                      onTap: () {
-                        if (_currentIndex != index) {
-                          setState(() => _currentIndex = index);
-                        }
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              curve: Curves.easeOutCubic,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.infoBg
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
+    return Positioned(
+      left: 16,
+      right: 16,
+      bottom: bottomInset > 0 ? bottomInset + 6 : 12,
+      child: RepaintBoundary(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(AppColors.isDark ? 0.45 : 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                decoration: BoxDecoration(
+                  color: glassFill,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: rimColor, width: 0.8),
+                ),
+                child: Row(
+                  children: List.generate(_navItems.length, (index) {
+                    final item = _navItems[index];
+                    final isSelected = _currentIndex == index;
+                    final activeColor = AppColors.brandTint;
+
+                    return Expanded(
+                      child: TactileScale(
+                        pressedScale: 0.92,
+                        onTap: () {
+                          if (_currentIndex != index) {
+                            setState(() => _currentIndex = index);
+                          }
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? activeSlotBg
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
                                 isSelected
                                     ? item.activeIcon
                                     : item.inactiveIcon,
-                                size: 21,
+                                size: 20,
                                 color: isSelected
                                     ? activeColor
                                     : AppColors.textMuted,
                               ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                fontSize: 10.5,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? activeColor
-                                    : AppColors.textMuted,
+                              const SizedBox(height: 3),
+                              Text(
+                                item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 10.5,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? activeColor
+                                      : AppColors.textMuted,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                ),
               ),
             ),
           ),

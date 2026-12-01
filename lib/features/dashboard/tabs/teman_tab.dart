@@ -46,8 +46,9 @@ class _TemanTabState extends State<TemanTab> {
         .where((c) => c.statusHariIni.toLowerCase() == 'hadir')
         .length;
     final belumCount = classmates.length - hadirCount;
-    final attendanceRatio =
-        classmates.isNotEmpty ? hadirCount / classmates.length : 0.0;
+    final attendancePct = classmates.isNotEmpty
+        ? ((hadirCount / classmates.length) * 100).round()
+        : 0;
 
     final filtered = classmates.where((cm) {
       if (_selectedFilter == 'Hadir' &&
@@ -77,61 +78,61 @@ class _TemanTabState extends State<TemanTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Live Class Attendance Summary Card
+          // 1. Minimalist Class Attendance Header Card
           Container(
             padding: const EdgeInsets.all(18),
             decoration: AppColors.cardDecoration(radius: 20, elevated: true),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  'KEHADIRAN KELAS HARI INI',
+                  style: GoogleFonts.inter(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textMuted,
+                    letterSpacing: 0.6,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'KEHADIRAN KELAS HARI INI',
-                            style: GoogleFonts.inter(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textMuted,
-                              letterSpacing: 0.6,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            user.kelas,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textMain,
-                              letterSpacing: -0.4,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                      child: Text(
+                        user.kelas,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textMain,
+                          letterSpacing: -0.4,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    IosStatusPill(
-                      label: '${classmates.length} Siswa',
-                      icon: LucideIcons.users,
-                      color: AppColors.brandTint,
-                      backgroundColor: AppColors.infoBg,
+                    const SizedBox(width: 8),
+                    Text(
+                      '$hadirCount/${classmates.length} Hadir ($attendancePct%)',
+                      style: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.success,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
 
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(4),
                   child: SizedBox(
-                    height: 8,
+                    height: 6,
                     child: Row(
                       children: [
                         if (hadirCount > 0)
@@ -149,42 +150,23 @@ class _TemanTabState extends State<TemanTab> {
                   ),
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: AppColors.success,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              '$hadirCount Hadir (${(attendanceRatio * 100).toInt()}%)',
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.success,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      'Total ${classmates.length} siswa aktif',
+                      style: GoogleFonts.inter(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
                       ),
                     ),
-                    const SizedBox(width: 8),
                     Text(
-                      '$belumCount Belum',
+                      '$belumCount belum presensi',
                       style: GoogleFonts.inter(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w500,
                         color: AppColors.textMuted,
                       ),
@@ -195,254 +177,162 @@ class _TemanTabState extends State<TemanTab> {
             ),
           )
               .animate()
-              .fadeIn(duration: 320.ms, curve: Curves.easeOutCubic)
-              .slideY(begin: 0.03, end: 0, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 280.ms, curve: Curves.easeOutCubic)
+              .slideY(begin: 0.025, end: 0, curve: Curves.easeOutCubic),
 
           const SizedBox(height: 14),
 
-          // 2. Search Bar
-          Container(
-            decoration: AppColors.cardDecoration(radius: 14),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) => setState(() => _searchQuery = val.trim()),
-              style: GoogleFonts.inter(fontSize: 13.5, color: AppColors.textMain),
-              decoration: InputDecoration(
-                hintText: 'Cari teman sekelas...',
-                hintStyle: GoogleFonts.inter(
-                  fontSize: 13,
-                  color: AppColors.textMuted,
-                ),
-                prefixIcon: Icon(
-                  LucideIcons.search,
-                  size: 18,
-                  color: AppColors.textMuted,
-                ),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? GestureDetector(
-                        onTap: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                        child: Icon(
-                          LucideIcons.xCircle,
-                          size: 16,
-                          color: AppColors.textMuted,
-                        ),
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 13,
-                ),
-              ),
-            ),
+          // 2. Native Soft-Filled Search Bar (No Borders or Drop Shadow)
+          IosSearchField(
+            controller: _searchController,
+            placeholder: 'Cari teman sekelas...',
+            onChanged: (val) => setState(() => _searchQuery = val.trim()),
           ),
 
           const SizedBox(height: 12),
 
-          // 3. Native iOS 3-Segment Control
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceMuted.withOpacity(0.75),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child:
-                      _buildFilterChip('Semua (${classmates.length})', 'Semua'),
-                ),
-                Expanded(
-                  child: _buildFilterChip('Hadir ($hadirCount)', 'Hadir'),
-                ),
-                Expanded(
-                  child: _buildFilterChip('Belum ($belumCount)', 'Belum Hadir'),
-                ),
-              ],
-            ),
+          // 3. Native iOS 3-Segment Sliding Control
+          IosSegmentedControl<String>(
+            segments: {
+              'Semua': 'Semua (${classmates.length})',
+              'Hadir': 'Hadir ($hadirCount)',
+              'Belum Hadir': 'Belum ($belumCount)',
+            },
+            selected: _selectedFilter,
+            onChanged: (next) => setState(() => _selectedFilter = next),
           ),
 
           const SizedBox(height: 14),
 
-          // 4. Figcraft 10 Grouped Classmates List
+          // 4. Apple Inset-Grouped Classmates List
           if (filtered.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
-              decoration: AppColors.cardDecoration(radius: 18),
-              child: Column(
-                children: [
-                  IosIconSquircle(
-                    icon: LucideIcons.users,
-                    color: AppColors.textMuted,
-                    backgroundColor: AppColors.surfaceElevated,
-                    size: 48,
-                    iconSize: 22,
-                    radius: 14,
+            IosInsetGroupedList(
+              radius: 18,
+              children: [
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+                  child: Column(
+                    children: [
+                      Icon(
+                        LucideIcons.users,
+                        size: 28,
+                        color: AppColors.textMuted,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Tidak ada teman yang cocok',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Tidak ada teman yang cocok',
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             )
           else
-            Container(
-              decoration: AppColors.cardDecoration(radius: 18),
-              child: ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: filtered.length,
-                separatorBuilder: (_, __) =>
-                    Divider(height: 1, indent: 70, color: AppColors.separator),
-                itemBuilder: (context, index) {
-                  final cm = filtered[index];
-                  final isHadir = cm.statusHariIni.toLowerCase() == 'hadir';
-                  final avatarUrl = ApiConstants.resolveStorageUrl(cm.avatar);
+            IosInsetGroupedList(
+              radius: 18,
+              dividerIndent: 70,
+              children: filtered.map((cm) {
+                final isHadir = cm.statusHariIni.toLowerCase() == 'hadir';
+                final avatarUrl = ApiConstants.resolveStorageUrl(cm.avatar);
 
-                  return TactileScale(
-                    pressedScale: 0.985,
-                    onTap: () {
-                      ClassmateDetailDialog.show(
-                        context,
-                        classmate: cm,
-                        kelasNama: user.kelas,
-                      );
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 12),
-                      child: Row(
-                        children: [
-                          StudentAvatar(
-                            imageUrl: avatarUrl,
-                            name: cm.name,
-                            size: 44,
-                            fontSize: 14,
-                            ringColor: isHadir
-                                ? AppColors.success.withOpacity(0.45)
-                                : AppColors.separator,
-                            ringWidth: isHadir ? 1.5 : 0.8,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _toTitleCase(cm.name),
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textMain,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                return TactileScale(
+                  pressedScale: 0.985,
+                  onTap: () {
+                    ClassmateDetailDialog.show(
+                      context,
+                      classmate: cm,
+                      kelasNama: user.kelas,
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    child: Row(
+                      children: [
+                        StudentAvatar(
+                          imageUrl: avatarUrl,
+                          name: cm.name,
+                          size: 44,
+                          fontSize: 14,
+                          ringColor: isHadir
+                              ? AppColors.success.withOpacity(0.45)
+                              : AppColors.separator,
+                          ringWidth: isHadir ? 1.5 : 0.8,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _toTitleCase(cm.name),
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textMain,
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'NISN • ${cm.username}',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 11.5,
-                                    color: AppColors.textMuted,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'NISN • ${cm.username}',
+                                style: GoogleFonts.inter(
+                                  fontSize: 11.5,
+                                  color: AppColors.textMuted,
                                 ),
-                              ],
-                            ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 9, vertical: 4),
-                            decoration: BoxDecoration(
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isHadir
+                                ? AppColors.successBg
+                                : AppColors.surfaceElevated,
+                            borderRadius:
+                                BorderRadius.circular(AppColors.radiusPill),
+                          ),
+                          child: Text(
+                            isHadir
+                                ? (cm.jamAbsen != null &&
+                                        cm.jamAbsen!.isNotEmpty
+                                    ? 'Hadir ${cm.jamAbsen}'
+                                    : 'Hadir')
+                                : 'Belum',
+                            style: GoogleFonts.inter(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
                               color: isHadir
-                                  ? AppColors.successBg
-                                  : AppColors.surfaceElevated,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: isHadir
-                                    ? AppColors.successBorder
-                                    : AppColors.separator,
-                              ),
-                            ),
-                            child: Text(
-                              isHadir
-                                  ? (cm.jamAbsen != null &&
-                                          cm.jamAbsen!.isNotEmpty
-                                      ? 'Hadir ${cm.jamAbsen}'
-                                      : 'Hadir')
-                                  : 'Belum',
-                              style: GoogleFonts.inter(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: isHadir
-                                    ? AppColors.success
-                                    : AppColors.textMuted,
-                              ),
+                                  ? AppColors.success
+                                  : AppColors.textMuted,
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            LucideIcons.chevronRight,
-                            size: 14,
-                            color: AppColors.textQuaternary,
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          LucideIcons.chevronRight,
+                          size: 14,
+                          color: AppColors.textQuaternary,
+                        ),
+                      ],
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              }).toList(),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildFilterChip(String label, String filterKey) {
-    final isSelected = _selectedFilter == filterKey;
-    return TactileScale(
-      pressedScale: 0.96,
-      onTap: () => setState(() => _selectedFilter = filterKey),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(9.5),
-          boxShadow: isSelected && !AppColors.isDark
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(
-            fontSize: 11.5,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppColors.textMain : AppColors.textSecondary,
-          ),
-        ),
       ),
     );
   }
