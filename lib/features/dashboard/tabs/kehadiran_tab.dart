@@ -720,6 +720,8 @@ class _KehadiranTabState extends State<KehadiranTab> {
                   width: 42,
                   height: 42,
                   fit: BoxFit.cover,
+                  memCacheWidth: 160,
+                  fadeInDuration: const Duration(milliseconds: 180),
                   placeholder: (_, __) => Container(
                     width: 42,
                     height: 42,
@@ -943,6 +945,8 @@ class _KehadiranTabState extends State<KehadiranTab> {
                   child: CachedNetworkImage(
                     imageUrl: parsed.proofPhoto!,
                     fit: BoxFit.cover,
+                    memCacheWidth: 480,
+                    fadeInDuration: const Duration(milliseconds: 180),
                     placeholder: (_, __) => Container(
                       color: AppColors.surfaceElevated,
                       child: const Center(child: CupertinoActivityIndicator()),

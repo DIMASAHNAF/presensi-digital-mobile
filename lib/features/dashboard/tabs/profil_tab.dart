@@ -353,6 +353,8 @@ class ProfilTab extends StatelessWidget {
                   child: CachedNetworkImage(
                     imageUrl: bannerUrl,
                     fit: BoxFit.cover,
+                    memCacheWidth: 960,
+                    fadeInDuration: const Duration(milliseconds: 180),
                     placeholder: (_, __) => Container(
                       color: AppColors.surfaceElevated,
                     ),
@@ -784,69 +786,4 @@ class ProfilTab extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Vector WhatsApp speech-bubble + handset glyph inside rounded brand squircle.
-class WhatsAppBrandIcon extends StatelessWidget {
-  final double size;
-  const WhatsAppBrandIcon({super.key, this.size = 30});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppColors.waGreen,
-        borderRadius: BorderRadius.circular(size * 0.30),
-      ),
-      child: Center(
-        child: CustomPaint(
-          size: Size(size * 0.62, size * 0.62),
-          painter: _WhatsAppGlyphPainter(),
-        ),
-      ),
-    );
-  }
-}
-
-class _WhatsAppGlyphPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final center = Offset(w * 0.52, h * 0.48);
-    final radius = w * 0.42;
-
-    final outlinePaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (w * 0.11).clamp(1.2, 2.6)
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final bubblePath = Path()
-      ..addArc(
-        Rect.fromCircle(center: center, radius: radius),
-        2.35,
-        5.55,
-      )
-      ..lineTo(w * 0.10, h * 0.90)
-      ..close();
-    canvas.drawPath(bubblePath, outlinePaint);
-
-    final phonePaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (w * 0.12).clamp(1.3, 2.8)
-      ..strokeCap = StrokeCap.round;
-
-    final phonePath = Path()
-      ..moveTo(w * 0.38, h * 0.34)
-      ..quadraticBezierTo(w * 0.36, h * 0.54, w * 0.64, h * 0.60);
-    canvas.drawPath(phonePath, phonePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

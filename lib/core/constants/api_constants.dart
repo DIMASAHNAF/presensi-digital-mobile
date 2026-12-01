@@ -45,6 +45,8 @@ class ApiConstants {
   static String get device => '$baseUrl/siswa/device';
   static String get deviceReset => '$baseUrl/siswa/device/reset';
 
+  static const String webStorageCacheTag = 'cb=3';
+
   /// Resolves a stored avatar/banner relative path or full URL into a clean, loadable URL.
   /// Returns an empty string for null, empty, or Laravel sentinel `'0'` / `'null'`.
   static String resolveStorageUrl(String? path) {
@@ -56,7 +58,15 @@ class ApiConstants {
       return '';
     }
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return Uri.encodeFull(trimmed);
+      final encoded = Uri.encodeFull(trimmed);
+      if (kIsWeb &&
+          encoded.startsWith(storageBaseUrl) &&
+          !encoded.contains('cb=')) {
+        return encoded.contains('?')
+            ? '$encoded&$webStorageCacheTag'
+            : '$encoded?$webStorageCacheTag';
+      }
+      return encoded;
     }
     var clean = trimmed;
     while (clean.startsWith('/')) {
@@ -66,6 +76,12 @@ class ApiConstants {
       clean = clean.substring('storage/'.length);
     }
     if (clean.isEmpty || clean == '0') return '';
-    return Uri.encodeFull('$storageBaseUrl/$clean');
+    final resolved = Uri.encodeFull('$storageBaseUrl/$clean');
+    if (kIsWeb) {
+      return resolved.contains('?')
+          ? '$resolved&$webStorageCacheTag'
+          : '$resolved?$webStorageCacheTag';
+    }
+    return resolved;
   }
 }

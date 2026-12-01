@@ -16,6 +16,8 @@ import 'package:presensi_smkn1_beringin/core/services/theme_service.dart';
 import 'package:presensi_smkn1_beringin/core/theme/app_theme.dart';
 import 'package:presensi_smkn1_beringin/core/widgets/ios_primitives.dart';
 import 'package:presensi_smkn1_beringin/features/auth/login_screen.dart';
+import 'package:presensi_smkn1_beringin/features/dashboard/dialogs/classmate_detail_dialog.dart';
+import 'package:presensi_smkn1_beringin/features/dashboard/dialogs/edit_profile_dialog.dart';
 import 'package:presensi_smkn1_beringin/features/dashboard/dialogs/panduan_sheet.dart';
 import 'package:presensi_smkn1_beringin/features/dashboard/tabs/beranda_tab.dart';
 import 'package:presensi_smkn1_beringin/features/dashboard/tabs/kehadiran_tab.dart';
@@ -538,6 +540,85 @@ void main() {
           expect(find.text('Standar Dapodik 75%'), findsOneWidget);
           expect(find.text('Perlu Perhatian'), findsOneWidget);
         }
+      },
+    );
+
+    testWidgets(
+      'ClassmateDetailDialog uses StudentAvatar with initials fallback and omits empty bio slop box',
+      (tester) async {
+        AppColors.configure(Brightness.light);
+        final classmate = ClassmateModel(
+          id: 282,
+          name: 'Aurellia Navita Sari',
+          username: '3102062091',
+          avatar: 'accounts/3102062091_3102062091/avatar/photo.jpg',
+          banner: null,
+          bio: null,
+          website: 'https://aurellia.id',
+          statusHariIni: 'hadir',
+          jamAbsen: '00:11',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ClassmateDetailDialog(
+                  classmate: classmate,
+                  kelasNama: 'XI PPLG 3',
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 250));
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(StudentAvatar), findsOneWidget);
+        expect(find.byType(IosInsetGroupedList), findsOneWidget);
+        expect(find.text('Aurellia Navita Sari'), findsOneWidget);
+        expect(find.text('Hadir 00:11 WIB'), findsNWidgets(2));
+        expect(find.text('AN'), findsOneWidget);
+        expect(
+          find.text('Teman ini belum menulis biografi profil.'),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'EditProfileDialog renders StudentAvatar, WhatsAppBrandIcon & clean placeholder without personal URL slop',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        AppColors.configure(Brightness.light);
+        final user = _buildSampleDashboard().user;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: EditProfileDialog(
+                user: user,
+                onProfileUpdated: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Edit Profil Siswa'), findsOneWidget);
+        expect(find.byType(StudentAvatar), findsOneWidget);
+        expect(find.byType(WhatsAppBrandIcon), findsOneWidget);
+        expect(find.text('dimas.tiksmkn1beringin.my.id'), findsNothing);
+        expect(find.text('portofolio-kamu.id'), findsOneWidget);
       },
     );
   });

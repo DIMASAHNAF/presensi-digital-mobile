@@ -6,7 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/models/dashboard_full_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/ios_primitives.dart';
-import '../tabs/profil_tab.dart';
 
 //  REKAP KEHADIRAN DIALOG — Minimalist iOS 18 Sheet
 

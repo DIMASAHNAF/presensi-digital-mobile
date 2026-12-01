@@ -1,12 +1,17 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../../core/constants/api_constants.dart';
 import '../../../core/models/dashboard_full_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ios_primitives.dart';
 
+/// Minimalist iOS 18 peer profile sheet: clean banner surface, defensive avatar
+/// with initials fallback, calm typography, and inset-grouped metadata.
 class ClassmateDetailDialog extends StatelessWidget {
   final ClassmateModel classmate;
   final String kelasNama;
@@ -18,8 +23,8 @@ class ClassmateDetailDialog extends StatelessWidget {
   });
 
   static String _toTitleCase(String text) {
-    if (text.isEmpty) return text;
-    return text.split(' ').map((word) {
+    if (text.trim().isEmpty) return text;
+    return text.trim().split(RegExp(r'\s+')).map((word) {
       if (word.isEmpty) return '';
       return word[0].toUpperCase() + word.substring(1).toLowerCase();
     }).join(' ');
@@ -31,7 +36,7 @@ class ClassmateDetailDialog extends StatelessWidget {
     required String kelasNama,
   }) {
     HapticFeedback.lightImpact();
-    return showModalBottomSheet(
+    return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -41,8 +46,6 @@ class ClassmateDetailDialog extends StatelessWidget {
       ),
     );
   }
-
-  String _formatUrl(String? path) => ApiConstants.resolveStorageUrl(path);
 
   Future<void> _openWebsite(String url) async {
     try {
@@ -61,40 +64,49 @@ class ClassmateDetailDialog extends StatelessWidget {
     final isIzin = status == 'izin';
     final isSakit = status == 'sakit';
 
-    Color statusBgColor;
-    Color statusTextColor;
-    Color statusDotColor;
-    String statusLabel;
+    late Color statusColor;
+    late Color statusBgColor;
+    late Color statusBorderColor;
+    late String statusLabel;
 
     if (isHadir) {
-      statusBgColor =  AppColors.successBg;
-      statusTextColor =  AppColors.success;
-      statusDotColor =  AppColors.success;
-      statusLabel = classmate.jamAbsen != null && classmate.jamAbsen!.isNotEmpty
-          ? 'Hadir ${classmate.jamAbsen} WIB'
-          : 'Hadir Hari Ini';
+      statusColor = AppColors.success;
+      statusBgColor = AppColors.successBg;
+      statusBorderColor = AppColors.successBorder;
+      statusLabel =
+          (classmate.jamAbsen != null && classmate.jamAbsen!.isNotEmpty)
+              ? 'Hadir ${classmate.jamAbsen} WIB'
+              : 'Hadir Hari Ini';
     } else if (isIzin) {
-      statusBgColor =  AppColors.warningBg;
-      statusTextColor =  AppColors.amberDeep;
-      statusDotColor =  AppColors.warning;
+      statusColor = AppColors.warningText;
+      statusBgColor = AppColors.warningBg;
+      statusBorderColor = AppColors.warningBorder;
       statusLabel = 'Izin';
     } else if (isSakit) {
-      statusBgColor =  AppColors.infoBg;
-      statusTextColor =  AppColors.primaryBlue;
-      statusDotColor =  AppColors.info;
+      statusColor = AppColors.info;
+      statusBgColor = AppColors.infoBg;
+      statusBorderColor = AppColors.infoBorder;
       statusLabel = 'Sakit';
     } else {
-      statusBgColor =  AppColors.background;
-      statusTextColor =  AppColors.textMuted;
-      statusDotColor =  AppColors.textMuted;
+      statusColor = AppColors.textMuted;
+      statusBgColor = AppColors.surfaceElevated;
+      statusBorderColor = AppColors.border;
       statusLabel = 'Belum Presensi';
     }
 
-    final bannerUrl = _formatUrl(classmate.banner);
-    final avatarUrl = _formatUrl(classmate.avatar);
+    final bannerUrl = ApiConstants.resolveStorageUrl(classmate.banner);
+    final avatarUrl = ApiConstants.resolveStorageUrl(classmate.avatar);
+    final hasBio = classmate.bio != null && classmate.bio!.trim().isNotEmpty;
+    final hasWebsite =
+        classmate.website != null && classmate.website!.trim().isNotEmpty;
+    final cleanUsername =
+        classmate.username.trim().isNotEmpty ? classmate.username.trim() : 'siswa';
+    final resolvedKelas =
+        kelasNama.trim().isNotEmpty ? kelasNama.trim() : 'SMKN 1 Beringin';
+    final bottomPad = MediaQuery.of(context).padding.bottom;
 
     return Container(
-      decoration:  BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -103,30 +115,32 @@ class ClassmateDetailDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          //  1. Classmate Cover Banner (Identik Versi Web)
+          // 1. Minimalist Banner Surface (no AssetImage, graceful fallback)
           Stack(
-            clipBehavior: Clip.none,
             children: [
               SizedBox(
-                height: 118,
+                height: 112,
                 width: double.infinity,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    _buildDefaultBanner(),
+                    _MinimalBannerSurface(),
                     if (bannerUrl.isNotEmpty)
-                      Image.network(
-                        bannerUrl,
+                      CachedNetworkImage(
+                        imageUrl: bannerUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        memCacheWidth: 960,
+                        fadeInDuration: const Duration(milliseconds: 180),
+                        placeholder: (_, __) => _MinimalBannerSurface(),
+                        errorWidget: (_, __, ___) => _MinimalBannerSurface(),
                       ),
-                    Container(
+                    DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Colors.black.withOpacity(0.28),
+                            Colors.black.withOpacity(0.18),
                             Colors.transparent,
-                            Colors.black.withOpacity(0.22),
+                            Colors.black.withOpacity(0.14),
                           ],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
@@ -136,41 +150,32 @@ class ClassmateDetailDialog extends StatelessWidget {
                   ],
                 ),
               ),
-
-              // Close Button (top right)
+              const Positioned(
+                top: 2,
+                left: 0,
+                right: 0,
+                child: IosSheetGrabber(color: Color(0x88FFFFFF)),
+              ),
               Positioned(
                 top: 12,
                 right: 12,
-                child: GestureDetector(
-                  onTap: () => Navigator.pop(context),
+                child: TactileScale(
+                  onTap: () => Navigator.of(context).pop(),
                   child: Container(
-                    width: 30,
-                    height: 30,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.55),
+                      color: AppColors.surface.withOpacity(0.88),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.separator,
+                        width: 0.6,
+                      ),
                     ),
-                    child: const Icon(
-                      CupertinoIcons.xmark,
-                      size: 14,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-
-              // iOS Drag Handle on top center
-              Positioned(
-                top: 8,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    width: 36,
-                    height: 4.5,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.5),
-                      borderRadius: BorderRadius.circular(3),
+                    child: Icon(
+                      LucideIcons.x,
+                      size: 15,
+                      color: AppColors.textMain,
                     ),
                   ),
                 ),
@@ -178,287 +183,273 @@ class ClassmateDetailDialog extends StatelessWidget {
             ],
           ),
 
-          //  2. Avatar & Status Badge (Overlapping Banner)
+          // 2. Overlapping Defensive StudentAvatar & Status Pill
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Overlapping Avatar with presence ring
                 Transform.translate(
-                  offset: const Offset(0, -32),
-                  child: Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.surface,
-                      border: Border.all(color: Colors.white, width: 3.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.12),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: ClipOval(
-                      child: avatarUrl.isNotEmpty
-                          ? Image.network(
-                              avatarUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => _buildAvatarFallback(),
-                            )
-                          : _buildAvatarFallback(),
-                    ),
+                  offset: const Offset(0, -34),
+                  child: StudentAvatar(
+                    imageUrl: avatarUrl,
+                    name: classmate.name,
+                    size: 84,
+                    fontSize: 26,
+                    ringColor: AppColors.surface,
+                    ringWidth: 3.5,
+                    dotColor: isHadir ? AppColors.success : null,
+                    dotBorderColor: AppColors.surface,
                   ),
                 ),
-
-                // Status Badge Hari Ini
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: statusBgColor,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: statusDotColor.withOpacity(0.35),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: statusDotColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          statusLabel,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: statusTextColor,
-                          ),
-                        ),
-                      ],
-                    ),
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: IosStatusPill(
+                    label: statusLabel,
+                    color: statusColor,
+                    backgroundColor: statusBgColor,
+                    borderColor: statusBorderColor,
+                    showDot: true,
+                    pulseDot: isHadir,
                   ),
                 ),
               ],
             ),
           ),
 
-          //  3. Info Siswa (Nama, Verified Badge, Username, Kelas)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _toTitleCase(classmate.nama),
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color:  AppColors.primaryDark,
+          // 3. Identity & Inset Metadata
+          Transform.translate(
+            offset: const Offset(0, -14),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, bottomPad + 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _toTitleCase(classmate.name),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textMain,
+                            letterSpacing: -0.35,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                     Icon(
-                      CupertinoIcons.checkmark_seal_fill,
-                      color: AppColors.primaryBlue,
-                      size: 18,
+                      const SizedBox(width: 6),
+                      Icon(
+                        LucideIcons.badgeCheck,
+                        color: AppColors.brandTint,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '@$cleanUsername',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.jetBrainsMono(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        child: Text(
+                          '•',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: AppColors.textQuaternary,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        resolvedKelas,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (hasBio) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      classmate.bio!.trim(),
+                      style: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        color: AppColors.textSecondary,
+                        height: 1.45,
+                      ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 4),
-
-                // Username & Kelas
-                Row(
-                  children: [
-                    Text(
-                      '@${classmate.username.isNotEmpty ? classmate.username : 'siswa'}',
-                      style: GoogleFonts.jetBrainsMono(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color:  AppColors.textMuted,
+                  const SizedBox(height: 16),
+                  IosInsetGroupedList(
+                    dividerIndent: 52,
+                    backgroundColor: AppColors.background,
+                    children: [
+                      _MetaRow(
+                        icon: LucideIcons.graduationCap,
+                        iconColor: AppColors.brandTint,
+                        label: 'Kelas',
+                        value: resolvedKelas,
                       ),
-                    ),
-                    Container(
-                      width: 4,
-                      height: 4,
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration:  BoxDecoration(
-                        color: AppColors.textQuaternary,
-                        shape: BoxShape.circle,
+                      _MetaRow(
+                        icon: isHadir
+                            ? LucideIcons.circleCheck
+                            : LucideIcons.clock,
+                        iconColor: statusColor,
+                        label: 'Presensi Hari Ini',
+                        value: statusLabel,
+                        valueColor: statusColor,
                       ),
-                    ),
-                    Text(
-                      kelasNama.isNotEmpty ? kelasNama : 'SMKN 1 Beringin',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color:  AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 14),
-
-                //  4. Bio Quote Box (Identik Versi Web)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color:  AppColors.background,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color:  AppColors.border),
+                      if (hasWebsite)
+                        _MetaRow(
+                          icon: LucideIcons.globe,
+                          iconColor: AppColors.primaryIndigo,
+                          label: 'Portofolio',
+                          value: classmate.website!
+                              .trim()
+                              .replaceAll(RegExp(r'^https?:\/\/'), ''),
+                          valueColor: AppColors.brandTint,
+                          trailingIcon: LucideIcons.externalLink,
+                          onTap: () => _openWebsite(classmate.website!.trim()),
+                        ),
+                    ],
                   ),
-                  child: Text(
-                    (classmate.bio != null && classmate.bio!.trim().isNotEmpty)
-                        ? '“${classmate.bio!.trim()}”'
-                        : 'Teman ini belum menulis biografi profil.',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      fontStyle: FontStyle.italic,
-                      color: (classmate.bio != null &&
-                              classmate.bio!.trim().isNotEmpty)
-                          ?  AppColors.textSecondary
-                          :  AppColors.textMuted,
-                      height: 1.45,
-                    ),
-                  ),
-                ),
-
-                //  5. Website / Portfolio Link (Jika ada)
-                if (classmate.website != null &&
-                    classmate.website!.trim().isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () => _openWebsite(classmate.website!.trim()),
+                  const SizedBox(height: 18),
+                  TactileScale(
+                    onTap: () => Navigator.of(context).pop(),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
+                      height: 46,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color:  AppColors.infoBg,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color:  AppColors.infoBorder),
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.separator,
+                          width: 0.7,
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                           Icon(
-                            CupertinoIcons.link,
-                            size: 14,
-                            color: AppColors.primaryBlue,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              classmate.website!
-                                  .trim()
-                                  .replaceAll(RegExp(r'^https?:\/\/'), ''),
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color:  AppColors.primaryBlue,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                           Icon(
-                            CupertinoIcons.arrow_up_right,
-                            size: 11,
-                            color: AppColors.primaryBlue,
-                          ),
-                        ],
+                      child: Text(
+                        'Tutup',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textMain,
+                        ),
                       ),
                     ),
                   ),
                 ],
-
-                const SizedBox(height: 18),
-
-                //  6. Close Button
-                SizedBox(
-                  width: double.infinity,
-                  child: CupertinoButton(
-                    color:  AppColors.background,
-                    borderRadius: BorderRadius.circular(14),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(
-                      'Tutup',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color:  AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildDefaultBanner() {
-    return Container(
+class _MinimalBannerSurface extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: AppColors.maroonBannerGradient,
-      ),
-      child: CustomPaint(
-        painter: _BannerDotGridPainter(),
-      ),
-    );
-  }
-
-  Widget _buildAvatarFallback() {
-    return Container(
-      color: AppColors.infoBg,
-      alignment: Alignment.center,
-      child: Text(
-        classmate.initials,
-        style: GoogleFonts.plusJakartaSans(
-          fontSize: 24,
-          fontWeight: FontWeight.w800,
-          color: AppColors.brandTint,
+        color: AppColors.isDark
+            ? const Color(0xFF1F222A)
+            : const Color(0xFFE9EEF6),
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.separator,
+            width: 0.6,
+          ),
         ),
       ),
     );
   }
 }
 
-class _BannerDotGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withOpacity(0.12)
-      ..style = PaintingStyle.fill;
-    const spacing = 16.0;
-    for (double y = 8; y < size.height; y += spacing) {
-      for (double x = 8; x < size.width; x += spacing) {
-        canvas.drawCircle(Offset(x, y), 1.1, paint);
-      }
-    }
-  }
+class _MetaRow extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final String value;
+  final Color? valueColor;
+  final IconData? trailingIcon;
+  final VoidCallback? onTap;
+
+  const _MetaRow({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.value,
+    this.valueColor,
+    this.trailingIcon,
+    this.onTap,
+  });
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  Widget build(BuildContext context) {
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          IosIconSquircle(
+            icon: icon,
+            color: iconColor,
+            size: 28,
+            iconSize: 14.5,
+            radius: 8,
+          ),
+          const SizedBox(width: 11),
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: valueColor ?? AppColors.textMain,
+              ),
+            ),
+          ),
+          if (trailingIcon != null) ...[
+            const SizedBox(width: 5),
+            Icon(
+              trailingIcon,
+              size: 13.5,
+              color: valueColor ?? AppColors.textMuted,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (onTap == null) return content;
+    return TactileScale(onTap: onTap, child: content);
+  }
 }
