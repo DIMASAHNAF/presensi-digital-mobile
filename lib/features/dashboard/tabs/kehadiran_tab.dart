@@ -1,13 +1,14 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+
 import '../../../core/constants/api_constants.dart';
 import '../../../core/models/dashboard_full_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ios_primitives.dart';
 
 class KehadiranTab extends StatefulWidget {
   final DashboardFullModel data;
@@ -39,15 +40,20 @@ class _KehadiranTabState extends State<KehadiranTab> {
     final stats = widget.data.stats;
     final riwayatRaw = widget.data.riwayat;
 
-    final hadirCount = riwayatRaw.where((i) => (i['status'] ?? '').toString().toLowerCase() == 'hadir').length;
-    final izinCount = riwayatRaw.where((i) => (i['status'] ?? '').toString().toLowerCase() == 'izin').length;
-    final sakitCount = riwayatRaw.where((i) => (i['status'] ?? '').toString().toLowerCase() == 'sakit').length;
+    final hadirCount = riwayatRaw
+        .where((i) => (i['status'] ?? '').toString().toLowerCase() == 'hadir')
+        .length;
+    final izinCount = riwayatRaw
+        .where((i) => (i['status'] ?? '').toString().toLowerCase() == 'izin')
+        .length;
+    final sakitCount = riwayatRaw
+        .where((i) => (i['status'] ?? '').toString().toLowerCase() == 'sakit')
+        .length;
     final alpaCount = riwayatRaw.where((i) {
       final s = (i['status'] ?? '').toString().toLowerCase();
       return s == 'alpa' || s == 'alpha';
     }).length;
 
-    // Filter items based on tab and search
     final filteredList = riwayatRaw.where((item) {
       final status = (item['status'] ?? '').toString().toLowerCase();
       if (_selectedFilter == 'Hadir' && status != 'hadir') return false;
@@ -71,24 +77,24 @@ class _KehadiranTabState extends State<KehadiranTab> {
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      padding: const EdgeInsets.only(left: 18, right: 18, top: 4, bottom: 130),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 120),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          //  1. APPLE HEALTH STAT CARD
+          // 1. Figcraft 09 Ringkasan Kehadiran Card
           Container(
-            padding: const EdgeInsets.all(20),
-            decoration: AppColors.cardDecoration(radius: 22, elevated: true),
+            padding: const EdgeInsets.all(18),
+            decoration: AppColors.cardDecoration(radius: 20, elevated: true),
             child: Column(
               children: [
                 Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'RINGKASAN KEHADIRAN',
+                        'TOTAL KEHADIRAN SISWA',
                         style: GoogleFonts.inter(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
                           color: AppColors.textMuted,
                           letterSpacing: 0.6,
                         ),
@@ -97,13 +103,10 @@ class _KehadiranTabState extends State<KehadiranTab> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      widget.data.user.kelas,
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primaryBlue,
-                      ),
+                    IosStatusPill(
+                      label: widget.data.user.kelas,
+                      color: AppColors.brandTint,
+                      backgroundColor: AppColors.infoBg,
                     ),
                   ],
                 ),
@@ -124,19 +127,19 @@ class _KehadiranTabState extends State<KehadiranTab> {
                     const SizedBox(width: 14),
                     Expanded(
                       child: Text(
-                        'Rasio kehadiran terverifikasi pada sesi belajar aktif semester ini.',
+                        'Rasio kehadiran terverifikasi pada seluruh sesi belajar semester ini.',
                         style: GoogleFonts.inter(
                           fontSize: 12.5,
-                          color: AppColors.textMuted,
+                          color: AppColors.textSecondary,
                           height: 1.4,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
-                //  Segmented Activity Bar (Proportional)
+                // Proportional Segmented Activity Bar
                 ClipRRect(
                   borderRadius: BorderRadius.circular(5),
                   child: SizedBox(
@@ -146,78 +149,106 @@ class _KehadiranTabState extends State<KehadiranTab> {
                         if (stats.hadir > 0)
                           Expanded(
                             flex: stats.hadir,
-                            child: Container(color:  AppColors.success),
+                            child: Container(color: AppColors.success),
                           ),
                         if (stats.izin > 0)
                           Expanded(
                             flex: stats.izin,
-                            child: Container(color:  AppColors.warning),
+                            child: Container(color: AppColors.warning),
                           ),
                         if (stats.sakit > 0)
                           Expanded(
                             flex: stats.sakit,
-                            child: Container(color:  AppColors.primaryIndigo),
+                            child: Container(color: AppColors.info),
                           ),
                         if (stats.alpa > 0)
                           Expanded(
                             flex: stats.alpa,
-                            child: Container(color:  AppColors.danger),
+                            child: Container(color: AppColors.danger),
                           ),
                         if (stats.total == 0)
                           Expanded(
-                            child: Container(color:  AppColors.border),
+                            child: Container(color: AppColors.surfaceMuted),
                           ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
 
-                //  4 Crisp Metric Columns
+                const SizedBox(height: 14),
+
+                // Figcraft 09: 4 Inset Metric Boxes
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildMetricColumn('Hadir', '${stats.hadir}',  AppColors.success),
-                    _buildMetricDivider(),
-                    _buildMetricColumn('Izin', '${stats.izin}',  AppColors.warning),
-                    _buildMetricDivider(),
-                    _buildMetricColumn('Sakit', '${stats.sakit}',  AppColors.primaryIndigo),
-                    _buildMetricDivider(),
-                    _buildMetricColumn('Alpa', '${stats.alpa}',  AppColors.danger),
+                    Expanded(
+                      child: _buildMetricBox(
+                        'Hadir',
+                        '${stats.hadir}',
+                        AppColors.success,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMetricBox(
+                        'Izin',
+                        '${stats.izin}',
+                        AppColors.warningText,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMetricBox(
+                        'Sakit',
+                        '${stats.sakit}',
+                        AppColors.brandTint,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMetricBox(
+                        'Alpa',
+                        '${stats.alpa}',
+                        AppColors.danger,
+                      ),
+                    ),
                   ],
                 ),
 
                 const SizedBox(height: 14),
-                 Divider(height: 1, color: AppColors.background),
+                Divider(height: 1, color: AppColors.separator),
                 const SizedBox(height: 10),
 
-                //  Lihat Rekap Lengkap Presensi Action
-                GestureDetector(
+                // Lihat Rekap Lengkap Presensi Action
+                TactileScale(
                   onTap: () {
-                    HapticFeedback.lightImpact();
                     if (widget.onOpenRekap != null) {
                       widget.onOpenRekap!();
                     }
                   },
-                  behavior: HitTestBehavior.opaque,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        Icon(
+                          CupertinoIcons.doc_text_fill,
+                          size: 14,
+                          color: AppColors.brandTint,
+                        ),
+                        const SizedBox(width: 6),
                         Text(
-                          'Lihat Rekap Lengkap',
+                          'Lihat Rekap Lengkap Presensi',
                           style: GoogleFonts.inter(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primaryBlue,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.brandTint,
                           ),
                         ),
                         const SizedBox(width: 4),
                         Icon(
                           CupertinoIcons.chevron_right,
                           size: 13,
-                          color: AppColors.primaryBlue,
+                          color: AppColors.brandTint,
                         ),
                       ],
                     ),
@@ -227,43 +258,39 @@ class _KehadiranTabState extends State<KehadiranTab> {
             ),
           )
               .animate()
-              .fadeIn(duration: 400.ms, curve: Curves.easeOutCubic)
-              .slideY(begin: 0.04, end: 0, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 320.ms, curve: Curves.easeOutCubic)
+              .slideY(begin: 0.03, end: 0, curve: Curves.easeOutCubic),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          //  2. DAPODIK 75% SAFE-ZONE GAUGE (Academic Standing)
+          // 2. Figcraft 09 Alert-Tinted Standar Dapodik 75% Card (Contract Safe)
           _buildDapodikSafetyCard(stats)
               .animate()
-              .fadeIn(duration: 400.ms, delay: 80.ms, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 320.ms, delay: 60.ms, curve: Curves.easeOutCubic),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          //  3. MONTHLY ATTENDANCE HEATMAP (Apple Health / GitHub Grid)
+          // 3. Figcraft 09 Monthly Attendance Heatmap Calendar
           _buildMonthlyHeatmap()
               .animate()
-              .fadeIn(duration: 400.ms, delay: 120.ms, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 320.ms, delay: 100.ms, curve: Curves.easeOutCubic),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          //  4. SEARCH FIELD
+          // 4. Search Bar
           Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color:  AppColors.border, width: 1.0),
-            ),
+            decoration: AppColors.cardDecoration(radius: 14),
             child: TextField(
               controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val.trim()),
-              style: GoogleFonts.inter(fontSize: 13.5, color:  AppColors.primaryDark),
+              style: GoogleFonts.inter(fontSize: 13.5, color: AppColors.textMain),
               decoration: InputDecoration(
                 hintText: 'Cari mata pelajaran, guru, atau tanggal...',
                 hintStyle: GoogleFonts.inter(
                   fontSize: 13,
-                  color:  AppColors.textMuted,
+                  color: AppColors.textMuted,
                 ),
-                prefixIcon:  Icon(
+                prefixIcon: Icon(
                   CupertinoIcons.search,
                   size: 18,
                   color: AppColors.textMuted,
@@ -274,7 +301,7 @@ class _KehadiranTabState extends State<KehadiranTab> {
                           _searchController.clear();
                           setState(() => _searchQuery = '');
                         },
-                        child:  Icon(
+                        child: Icon(
                           CupertinoIcons.clear_thick_circled,
                           size: 16,
                           color: AppColors.textMuted,
@@ -283,7 +310,7 @@ class _KehadiranTabState extends State<KehadiranTab> {
                     : null,
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
+                  horizontal: 14,
                   vertical: 13,
                 ),
               ),
@@ -292,7 +319,7 @@ class _KehadiranTabState extends State<KehadiranTab> {
 
           const SizedBox(height: 12),
 
-          //  5. FILTER CAPSULES
+          // 5. Filter Capsules
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -311,9 +338,9 @@ class _KehadiranTabState extends State<KehadiranTab> {
             ),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
-          //  6. RIWAYAT PRESENSI LIST
+          // 6. Riwayat Presensi Header
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -322,16 +349,16 @@ class _KehadiranTabState extends State<KehadiranTab> {
                 style: GoogleFonts.inter(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
-                  color:  AppColors.textMuted,
-                  letterSpacing: 0.8,
+                  color: AppColors.textMuted,
+                  letterSpacing: 0.7,
                 ),
               ),
               Text(
                 '${filteredList.length} sesi',
                 style: GoogleFonts.inter(
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color:  AppColors.primaryBlue,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brandTint,
                 ),
               ),
             ],
@@ -341,29 +368,34 @@ class _KehadiranTabState extends State<KehadiranTab> {
 
           if (filteredList.isEmpty)
             Container(
-              padding: const EdgeInsets.all(32),
-              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
+              decoration: AppColors.cardDecoration(radius: 18),
               child: Column(
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color:  AppColors.background,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child:  Icon(
-                      CupertinoIcons.tray,
-                      size: 26,
-                      color: AppColors.textMuted,
-                    ),
+                  IosIconSquircle(
+                    icon: CupertinoIcons.doc_text,
+                    color: AppColors.textMuted,
+                    backgroundColor: AppColors.surfaceElevated,
+                    size: 48,
+                    iconSize: 22,
+                    radius: 14,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Tidak ada catatan presensi',
+                    'Belum ada catatan kehadiran',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textMain,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Catatan harian akan muncul setelah presensi tercatat.',
+                    textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
-                      fontSize: 13,
-                      color:  AppColors.textMuted,
+                      fontSize: 12,
+                      color: AppColors.textMuted,
                     ),
                   ),
                 ],
@@ -375,257 +407,246 @@ class _KehadiranTabState extends State<KehadiranTab> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: filteredList.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, idx) {
-                final item = filteredList[idx];
-                final status = (item['status'] ?? 'hadir').toString().toLowerCase();
-
-                Color badgeColor;
-                Color badgeBg;
-                String statusLabel;
-
-                if (status == 'hadir') {
-                  badgeColor =  AppColors.success;
-                  badgeBg =  AppColors.successBg;
-                  statusLabel = 'HADIR';
-                } else if (status == 'izin') {
-                  badgeColor =  AppColors.warning;
-                  badgeBg =  AppColors.warningBg;
-                  statusLabel = 'IZIN';
-                } else if (status == 'sakit') {
-                  badgeColor =  AppColors.primaryIndigo;
-                  badgeBg =  AppColors.indigoBg;
-                  statusLabel = 'SAKIT';
-                } else {
-                  badgeColor =  AppColors.danger;
-                  badgeBg =  AppColors.dangerBg;
-                  statusLabel = 'ALPA';
-                }
-
-                final photoRaw = (item['photo'] ?? '').toString();
-                final String? proofPhoto = photoRaw.isEmpty
-                    ? null
-                    : '${ApiConstants.storageBaseUrl}/${photoRaw.replaceFirst(RegExp(r'^/?(storage/)?'), '')}';
-                final proofDistance = (item['distance'] as num?)?.toDouble();
-
-                return Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color:  AppColors.border, width: 1.0),
-                    boxShadow: [
-                      BoxShadow(
-                        color:  AppColors.shadow.withOpacity(0.02),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      if (proofPhoto != null)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: CachedNetworkImage(
-                            imageUrl: proofPhoto,
-                            width: 46,
-                            height: 46,
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => Container(
-                              width: 46,
-                              height: 46,
-                              color: badgeBg,
-                              child: const Center(
-                                child: CupertinoActivityIndicator(radius: 7),
-                              ),
-                            ),
-                            errorWidget: (_, __, ___) => Container(
-                              width: 46,
-                              height: 46,
-                              decoration: BoxDecoration(
-                                color: badgeBg,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                Icons.check_circle_rounded,
-                                size: 20,
-                                color: badgeColor,
-                              ),
-                            ),
-                          ),
-                        )
-                      else
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: badgeBg,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              status == 'hadir'
-                                  ? Icons.check_circle_rounded
-                                  : status == 'izin'
-                                      ? Icons.assignment_outlined
-                                      : status == 'sakit'
-                                          ? Icons.local_hospital_rounded
-                                          : Icons.cancel_outlined,
-                              size: 20,
-                              color: badgeColor,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: () {
-                          final rawMapel = (item['mapel'] ?? item['keterangan'] ?? 'Presensi Pembelajaran').toString();
-                          String mapelTitle = rawMapel;
-                          String? sesiDetail;
-
-                          if (rawMapel.contains('(') && rawMapel.endsWith(')')) {
-                            final reg = RegExp(r'^(.*?)\s*\((.*?)\)$');
-                            final m = reg.firstMatch(rawMapel);
-                            if (m != null) {
-                              final prefix = m.group(1)!.trim();
-                              final inside = m.group(2)!.trim();
-                              if (RegExp(r'^Les\s*\d+', caseSensitive: false).hasMatch(prefix)) {
-                                var cleanTime = inside.replaceAllMapped(RegExp(r'(\d{2}):(\d{2}):\d{2}'), (match) => '${match.group(1)}:${match.group(2)}');
-                                cleanTime = cleanTime.replaceAll(RegExp(r'[\u2013\u2014-]'), ' - ');
-                                sesiDetail = '$prefix • $cleanTime WIB';
-                                mapelTitle = 'Presensi Pembelajaran';
-                              } else {
-                                mapelTitle = prefix;
-                                var cleanInside = inside.replaceAllMapped(RegExp(r'(\d{2}):(\d{2}):\d{2}'), (match) => '${match.group(1)}:${match.group(2)}');
-                                cleanInside = cleanInside.replaceAll(RegExp(r'[\u2013\u2014-]'), ' - ');
-                                if (!cleanInside.contains('WIB') && RegExp(r'\d{1,2}[:.]\d{2}').hasMatch(cleanInside)) {
-                                  cleanInside += ' WIB';
-                                }
-                                sesiDetail = cleanInside;
-                              }
-                            }
-                          }
-
-                          final rawJam = (item['jam'] ?? '').toString().replaceAll('WIB', '').trim();
-                          final isHadir = status == 'hadir';
-                          final hasJam = isHadir && rawJam.isNotEmpty && rawJam != '-';
-                          final timeStr = hasJam ? '${item['tanggal'] ?? '-'} • $rawJam WIB' : (item['tanggal'] ?? '-');
-
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                mapelTitle,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color:  AppColors.primaryDark,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              if (sesiDetail != null) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  sesiDetail,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    color:  AppColors.textMuted,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                              const SizedBox(height: 3),
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      timeStr,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 11,
-                                        color:  AppColors.textMuted,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  if (item['guru'] != null && (item['guru'] as String).isNotEmpty) ...[
-                                     Text(' • ', style: TextStyle(fontSize: 11, color: AppColors.textQuaternary)),
-                                    Flexible(
-                                      child: Text(
-                                        'Guru: ${item['guru']}',
-                                        style: GoogleFonts.inter(
-                                          fontSize: 11,
-                                          color:  AppColors.textMuted,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              if (isHadir && (proofDistance != null || proofPhoto != null)) ...[
-                                const SizedBox(height: 5),
-                                Row(
-                                  children: [
-                                     Icon(
-                                      CupertinoIcons.location_solid,
-                                      size: 11,
-                                      color: AppColors.success,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        proofDistance != null
-                                          ? 'Terverifikasi • ${proofDistance.toStringAsFixed(0)} m dari sekolah'
-                                          : 'Terverifikasi • GPS sekolah',
-                                        style: GoogleFonts.inter(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w600,
-                                          color:  AppColors.success,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          );
-                        }(),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: badgeBg,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: badgeColor.withOpacity(0.3)),
-                        ),
-                        child: Text(
-                          statusLabel,
-                          style: GoogleFonts.inter(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: badgeColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+              itemBuilder: (context, idx) => _buildRiwayatCard(filteredList[idx]),
             ),
         ],
       ),
     );
   }
 
-  //  2. DAPODIK SAFETY CARD (Clean Apple Health inset card, zero overflow)
+  Widget _buildRiwayatCard(dynamic item) {
+    final status = (item['status'] ?? 'hadir').toString().toLowerCase();
 
+    Color badgeColor;
+    Color badgeBg;
+    String statusLabel;
+    IconData statusIcon;
+
+    if (status == 'hadir') {
+      badgeColor = AppColors.success;
+      badgeBg = AppColors.successBg;
+      statusLabel = 'HADIR';
+      statusIcon = CupertinoIcons.checkmark_circle_fill;
+    } else if (status == 'izin') {
+      badgeColor = AppColors.warningText;
+      badgeBg = AppColors.warningBg;
+      statusLabel = 'IZIN';
+      statusIcon = CupertinoIcons.doc_text_fill;
+    } else if (status == 'sakit') {
+      badgeColor = AppColors.brandTint;
+      badgeBg = AppColors.infoBg;
+      statusLabel = 'SAKIT';
+      statusIcon = CupertinoIcons.bandage_fill;
+    } else {
+      badgeColor = AppColors.danger;
+      badgeBg = AppColors.dangerBg;
+      statusLabel = 'ALPA';
+      statusIcon = CupertinoIcons.xmark_circle_fill;
+    }
+
+    final photoRaw = (item['photo'] ?? '').toString();
+    final String? proofPhoto = photoRaw.isEmpty
+        ? null
+        : '${ApiConstants.storageBaseUrl}/${photoRaw.replaceFirst(RegExp(r'^/?(storage/)?'), '')}';
+    final proofDistance = (item['distance'] as num?)?.toDouble();
+
+    final rawMapel =
+        (item['mapel'] ?? item['keterangan'] ?? 'Presensi Pembelajaran')
+            .toString();
+    String mapelTitle = rawMapel;
+    String? sesiDetail;
+
+    if (rawMapel.contains('(') && rawMapel.endsWith(')')) {
+      final reg = RegExp(r'^(.*?)\s*\((.*?)\)$');
+      final m = reg.firstMatch(rawMapel);
+      if (m != null) {
+        final prefix = m.group(1)!.trim();
+        final inside = m.group(2)!.trim();
+        if (RegExp(r'^Les\s*\d+', caseSensitive: false).hasMatch(prefix)) {
+          var cleanTime = inside.replaceAllMapped(
+              RegExp(r'(\d{2}):(\d{2}):\d{2}'),
+              (match) => '${match.group(1)}:${match.group(2)}');
+          cleanTime = cleanTime.replaceAll(RegExp(r'[\u2013\u2014-]'), ' - ');
+          sesiDetail = '$prefix • $cleanTime WIB';
+          mapelTitle = 'Presensi Pembelajaran';
+        } else {
+          mapelTitle = prefix;
+          var cleanInside = inside.replaceAllMapped(
+              RegExp(r'(\d{2}):(\d{2}):\d{2}'),
+              (match) => '${match.group(1)}:${match.group(2)}');
+          cleanInside =
+              cleanInside.replaceAll(RegExp(r'[\u2013\u2014-]'), ' - ');
+          if (!cleanInside.contains('WIB') &&
+              RegExp(r'\d{1,2}[:.]\d{2}').hasMatch(cleanInside)) {
+            cleanInside += ' WIB';
+          }
+          sesiDetail = cleanInside;
+        }
+      }
+    }
+
+    final rawJam = (item['jam'] ?? '').toString().replaceAll('WIB', '').trim();
+    final isHadir = status == 'hadir';
+    final hasJam = isHadir && rawJam.isNotEmpty && rawJam != '-';
+    final timeStr = hasJam
+        ? '${item['tanggal'] ?? '-'} • $rawJam WIB'
+        : (item['tanggal'] ?? '-');
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: AppColors.cardDecoration(radius: 16),
+      child: Row(
+        children: [
+          if (proofPhoto != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: CachedNetworkImage(
+                imageUrl: proofPhoto,
+                width: 44,
+                height: 44,
+                fit: BoxFit.cover,
+                placeholder: (_, __) => Container(
+                  width: 44,
+                  height: 44,
+                  color: badgeBg,
+                  child: const Center(
+                    child: CupertinoActivityIndicator(radius: 7),
+                  ),
+                ),
+                errorWidget: (_, __, ___) => IosIconSquircle(
+                  icon: statusIcon,
+                  color: badgeColor,
+                  backgroundColor: badgeBg,
+                  size: 44,
+                  iconSize: 20,
+                  radius: 12,
+                ),
+              ),
+            )
+          else
+            IosIconSquircle(
+              icon: statusIcon,
+              color: badgeColor,
+              backgroundColor: badgeBg,
+              size: 42,
+              iconSize: 20,
+              radius: 12,
+            ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  mapelTitle,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textMain,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (sesiDetail != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    sesiDetail,
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textMuted,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        timeStr,
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (item['guru'] != null &&
+                        (item['guru'] as String).isNotEmpty) ...[
+                      Text(' • ',
+                          style: TextStyle(
+                              fontSize: 11, color: AppColors.textQuaternary)),
+                      Flexible(
+                        child: Text(
+                          'Guru: ${item['guru']}',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (isHadir &&
+                    (proofDistance != null || proofPhoto != null)) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        CupertinoIcons.location_solid,
+                        size: 11,
+                        color: AppColors.success,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          proofDistance != null
+                              ? 'Terverifikasi • ${proofDistance.toStringAsFixed(0)} m dari sekolah'
+                              : 'Terverifikasi • GPS sekolah',
+                          style: GoogleFonts.inter(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.success,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+              color: badgeBg,
+              borderRadius: BorderRadius.circular(AppColors.radiusBadge),
+              border: Border.all(color: badgeColor.withOpacity(0.25)),
+            ),
+            child: Text(
+              statusLabel,
+              style: GoogleFonts.inter(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                color: badgeColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Figcraft 09 Alert-Tinted Standar Dapodik 75% Card
   Widget _buildDapodikSafetyCard(StatsModel stats) {
     final isSafe = stats.persentase >= 75;
     final totalAbsence = stats.izin + stats.sakit + stats.alpa;
@@ -633,39 +654,36 @@ class _KehadiranTabState extends State<KehadiranTab> {
     final remainingTolerance = (maxAllowed - totalAbsence).clamp(0, 30);
 
     final accentColor = isSafe ? AppColors.success : AppColors.danger;
-    final badgeBg = isSafe ? AppColors.successBg : AppColors.dangerBg;
+    final cardBg = isSafe ? AppColors.successBg : AppColors.dangerBg;
+    final cardBorder = isSafe ? AppColors.successBorder : AppColors.dangerBorder;
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: AppColors.cardDecoration(radius: 20),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cardBorder, width: 0.9),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(
-                  isSafe
-                      ? CupertinoIcons.checkmark_shield_fill
-                      : CupertinoIcons.exclamationmark_triangle_fill,
-                  size: 16,
-                  color: accentColor,
-                ),
+              Icon(
+                isSafe
+                    ? CupertinoIcons.checkmark_shield_fill
+                    : CupertinoIcons.exclamationmark_triangle_fill,
+                size: 18,
+                color: accentColor,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Standar Dapodik 75%',
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textMain,
+                    fontWeight: FontWeight.w800,
+                    color: accentColor,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -675,13 +693,14 @@ class _KehadiranTabState extends State<KehadiranTab> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(100),
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppColors.radiusPill),
+                  border: Border.all(color: cardBorder),
                 ),
                 child: Text(
                   isSafe ? 'Aman' : 'Perlu Perhatian',
                   style: GoogleFonts.inter(
-                    fontSize: 11,
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                     color: accentColor,
                   ),
@@ -689,14 +708,14 @@ class _KehadiranTabState extends State<KehadiranTab> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             isSafe
                 ? 'Kehadiranmu memenuhi syarat minimal Penilaian Akhir Semester (PAS). Pertahankan kedisiplinan pagi.'
                 : 'Kehadiranmu di bawah batas minimum 75% Dapodik. Penuhi sesi berikutnya agar memenuhi syarat ujian.',
             style: GoogleFonts.inter(
               fontSize: 12.5,
-              color: AppColors.textSecondary,
+              color: AppColors.isDark ? AppColors.textMain : accentColor,
               height: 1.45,
             ),
           ),
@@ -704,7 +723,7 @@ class _KehadiranTabState extends State<KehadiranTab> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -742,7 +761,6 @@ class _KehadiranTabState extends State<KehadiranTab> {
   Widget _buildMonthlyHeatmap() {
     final calendar = widget.data.calendar;
 
-    // Fallback: derive dari riwayat bila backend belum mengirim calendar.
     final Map<int, String> dayStatus = {};
     if (calendar != null) {
       for (final d in calendar.days) {
@@ -765,30 +783,37 @@ class _KehadiranTabState extends State<KehadiranTab> {
     final now = DateTime.now();
     final year = calendar?.year ?? now.year;
     final month = calendar?.month ?? now.month;
-    final daysInMonth = calendar?.daysInMonth ?? DateTime(year, month + 1, 0).day;
+    final daysInMonth =
+        calendar?.daysInMonth ?? DateTime(year, month + 1, 0).day;
     final currentDay = calendar?.todayDay ?? now.day;
-    final monthLabel = DateFormat('MMMM yyyy', 'id_ID').format(DateTime(year, month));
-    // Monday=1 -> 0 leading empty slots, Sunday=7 -> 6 leading empty slots
+    final monthLabel =
+        DateFormat('MMMM yyyy', 'id_ID').format(DateTime(year, month));
     final leadingBlanks = DateTime(year, month, 1).weekday - 1;
 
-    final dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    const dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: AppColors.cardDecoration(radius: 20),
+      padding: const EdgeInsets.all(16),
+      decoration: AppColors.cardDecoration(radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              Icon(
+                CupertinoIcons.calendar_today,
+                size: 16,
+                color: AppColors.brandTint,
+              ),
+              const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  'Kalender Kehadiran',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 15,
+                  'KALENDER KEHADIRAN',
+                  style: GoogleFonts.inter(
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textMain,
-                    letterSpacing: -0.25,
+                    letterSpacing: 0.4,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -799,8 +824,8 @@ class _KehadiranTabState extends State<KehadiranTab> {
                 monthLabel,
                 style: GoogleFonts.inter(
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primaryBlue,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brandTint,
                 ),
               ),
             ],
@@ -808,7 +833,6 @@ class _KehadiranTabState extends State<KehadiranTab> {
 
           const SizedBox(height: 14),
 
-          // Day of week headers aligned 1:1 with the 7-column GridView below
           Row(
             children: dayNames.map((name) {
               return Expanded(
@@ -827,7 +851,6 @@ class _KehadiranTabState extends State<KehadiranTab> {
 
           const SizedBox(height: 8),
 
-          // Proper 7-column aligned calendar grid
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -853,7 +876,7 @@ class _KehadiranTabState extends State<KehadiranTab> {
 
               if (status == 'hadir') {
                 cellBg = AppColors.success;
-                textColor = Colors.white;
+                textColor = AppColors.isDark ? Colors.black : Colors.white;
               } else if (status == 'izin') {
                 cellBg = AppColors.warning;
                 textColor = Colors.white;
@@ -863,23 +886,26 @@ class _KehadiranTabState extends State<KehadiranTab> {
               } else if (status == 'alpa' || status == 'alpha') {
                 cellBg = AppColors.danger;
                 textColor = Colors.white;
+              } else if (isToday) {
+                cellBg = AppColors.primaryBlue;
+                textColor = Colors.white;
               } else if (isFuture) {
-                cellBg = AppColors.background.withOpacity(0.55);
+                cellBg = AppColors.surfaceElevated.withOpacity(0.55);
                 textColor = AppColors.textQuaternary;
               } else {
-                cellBg = AppColors.background;
-                textColor = AppColors.textMuted;
+                cellBg = AppColors.surfaceElevated;
+                textColor = AppColors.textSecondary;
               }
 
-              if (isToday) {
+              if (isToday && status != null) {
                 cellBorder =
-                    Border.all(color: AppColors.primaryBlue, width: 1.8);
+                    Border.all(color: AppColors.primaryBlue, width: 2.0);
               }
 
               return Container(
                 decoration: BoxDecoration(
                   color: cellBg,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(9),
                   border: cellBorder,
                 ),
                 child: Center(
@@ -899,7 +925,6 @@ class _KehadiranTabState extends State<KehadiranTab> {
 
           const SizedBox(height: 14),
 
-          // Legend Bar (wraps gracefully on small screens)
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             spacing: 12,
@@ -930,83 +955,71 @@ class _KehadiranTabState extends State<KehadiranTab> {
         Text(
           label,
           style: GoogleFonts.inter(
-            fontSize: 10,
+            fontSize: 10.5,
             fontWeight: FontWeight.w600,
-            color:  AppColors.textMuted,
+            color: AppColors.textMuted,
           ),
         ),
       ],
     );
   }
 
-  //  METRIC HELPERS & FILTERS
-
-  Widget _buildMetricColumn(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: color,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            color:  AppColors.textMuted,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMetricDivider() {
+  Widget _buildMetricBox(String label, String value, Color color) {
     return Container(
-      width: 1,
-      height: 28,
-      color:  AppColors.border,
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.separator),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: color,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildFilterChip(String label, String filterKey) {
     final isSelected = _selectedFilter == filterKey;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _selectedFilter = filterKey);
-      },
-      behavior: HitTestBehavior.opaque,
+    return TactileScale(
+      onTap: () => setState(() => _selectedFilter = filterKey),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7.5),
         decoration: BoxDecoration(
-          color: isSelected ?  AppColors.primaryBlue : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
+          color: isSelected ? AppColors.primaryBlue : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppColors.radiusPill),
           border: Border.all(
-            color: isSelected ?  AppColors.primaryBlue :  AppColors.border,
-            width: 1.0,
+            color: isSelected ? AppColors.primaryBlue : AppColors.separator,
+            width: 0.9,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color:  AppColors.primaryBlue.withOpacity(0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
         ),
         child: Text(
           label,
           style: GoogleFonts.inter(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-            color: isSelected ? Colors.white :  AppColors.textSecondary,
+            color: isSelected ? Colors.white : AppColors.textSecondary,
           ),
         ),
       ),

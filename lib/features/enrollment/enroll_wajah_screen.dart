@@ -612,40 +612,40 @@ class _EnrollWajahScreenState extends State<EnrollWajahScreen>
                               ),
                               child: const Center(
                                 child: Icon(
-                                  Icons.close_rounded,
+                                  CupertinoIcons.xmark,
                                   color: Colors.white,
-                                  size: 19,
+                                  size: 17,
                                 ),
                               ),
                             ),
                           ),
 
-                          // Pill Title
+                          // Pill Title (Figcraft 06: Rekam Wajah · 3/3)
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 6),
                             decoration: BoxDecoration(
                               color:
-                                    const Color(0xFF1C1C1E).withOpacity(0.85),
+                                    const Color(0xFF1C1C1E).withOpacity(0.88),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color:
-                                    const Color(0xFF30D158).withOpacity(0.40),
+                                    const Color(0xFF4ADE80).withOpacity(0.45),
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(
-                                  Icons.face_retouching_natural_rounded,
-                                  color: Color(0xFF30D158),
+                                  CupertinoIcons.viewfinder,
+                                  color: Color(0xFF4ADE80),
                                   size: 14,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
                                   widget.isOnboarding
-                                      ? 'Langkah 2: Rekam Wajah'
-                                      : 'Face ID Setup',
+                                      ? 'Rekam Wajah · 3/3'
+                                      : 'Aktivasi Biometrik',
                                   style: GoogleFonts.plusJakartaSans(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
@@ -672,9 +672,9 @@ class _EnrollWajahScreenState extends State<EnrollWajahScreen>
                               ),
                               child: const Center(
                                 child: Icon(
-                                  Icons.flip_camera_ios_rounded,
+                                  CupertinoIcons.camera_rotate_fill,
                                   color: Colors.white,
-                                  size: 19,
+                                  size: 18,
                                 ),
                               ),
                             ),
@@ -714,14 +714,16 @@ class _EnrollWajahScreenState extends State<EnrollWajahScreen>
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
-                            // 60 Radial Ticks Ring
-                            CustomPaint(
-                              size: Size(circleSize + 56, circleSize + 56),
-                              painter: _EnrollRadialTicksPainter(
-                                completedSteps: _capturedImages.length,
-                                totalSteps: 5,
-                                stepProgress: _stepHoldProgress,
-                                isSuccess: _enrollState == EnrollState.success,
+                            // 60 Radial Ticks Ring (RepaintBoundary 60fps isolated)
+                            RepaintBoundary(
+                              child: CustomPaint(
+                                size: Size(circleSize + 56, circleSize + 56),
+                                painter: _EnrollRadialTicksPainter(
+                                  completedSteps: _capturedImages.length,
+                                  totalSteps: 5,
+                                  stepProgress: _stepHoldProgress,
+                                  isSuccess: _enrollState == EnrollState.success,
+                                ),
                               ),
                             ),
 
@@ -960,14 +962,25 @@ class _EnrollWajahScreenState extends State<EnrollWajahScreen>
                             ),
                             child: const Center(
                               child: Icon(
-                                Icons.camera_alt_rounded,
+                                CupertinoIcons.camera_fill,
                                 color: Colors.white,
-                                size: 28,
+                                size: 26,
                               ),
                             ),
                           ),
                         ),
                       ),
+
+                    const SizedBox(height: 6),
+                    Text(
+                      '1. Lurus · 2. Kiri · 3. Kanan · 4. Senyum · 5. Selesai',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withOpacity(0.62),
+                      ),
+                    ),
 
                     if (_enrollState == EnrollState.processing)
                       Column(

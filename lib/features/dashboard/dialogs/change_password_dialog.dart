@@ -287,7 +287,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.black,
+                                color: AppColors.textMain,
                               ),
                               decoration: InputDecoration(
                                 hintText: 'Kata Sandi Baru (Min. 6 Karakter)',
@@ -341,7 +341,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.black,
+                                color: AppColors.textMain,
                               ),
                               decoration: InputDecoration(
                                 hintText: 'Ulangi Kata Sandi Baru',

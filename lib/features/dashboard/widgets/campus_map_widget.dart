@@ -832,7 +832,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                 _MapCircleButton(
                   size: 38,
                   tooltip: 'Fokus Area Sekolah',
-                  icon: Icons.school_rounded,
+                  icon: CupertinoIcons.building_2_fill,
                   iconColor: AppColors.primaryIndigo,
                   onTap: () {
                     HapticFeedback.lightImpact();
@@ -1170,54 +1170,56 @@ class _SchoolBeaconMarker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double core = compact ? 28 : 34;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        AnimatedBuilder(
-          animation: pulseController,
-          builder: (_, __) {
-            final p = pulseController.value;
-            final scale = 0.6 + (p * 1.15);
-            final opacity = (1.0 - p).clamp(0.0, 1.0) * 0.30;
-            return Transform.scale(
-              scale: scale,
-              child: Container(
-                width: core + 10,
-                height: core + 10,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primaryBlue.withOpacity(opacity),
-                  border: Border.all(
-                    color: AppColors.primaryBlue.withOpacity(opacity * 1.5),
-                    width: 1.2,
+    return RepaintBoundary(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          AnimatedBuilder(
+            animation: pulseController,
+            builder: (_, __) {
+              final p = pulseController.value;
+              final scale = 0.6 + (p * 1.15);
+              final opacity = (1.0 - p).clamp(0.0, 1.0) * 0.30;
+              return Transform.scale(
+                scale: scale,
+                child: Container(
+                  width: core + 10,
+                  height: core + 10,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.primaryBlue.withOpacity(opacity),
+                    border: Border.all(
+                      color: AppColors.primaryBlue.withOpacity(opacity * 1.5),
+                      width: 1.2,
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
-        ),
-        Container(
-          width: core,
-          height: core,
-          decoration: BoxDecoration(
-            color: AppColors.primaryBlue,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2.2),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.22),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
+              );
+            },
           ),
-          child: Icon(
-            Icons.school_rounded,
-            size: compact ? 13 : 16,
-            color: Colors.white,
+          Container(
+            width: core,
+            height: core,
+            decoration: BoxDecoration(
+              color: AppColors.primaryBlue,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2.2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.22),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Icon(
+              CupertinoIcons.building_2_fill,
+              size: compact ? 13 : 16,
+              color: Colors.white,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -1234,44 +1236,46 @@ class _StudentLiveMarker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dotColor = isInside ? AppColors.success : AppColors.warning;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        AnimatedBuilder(
-          animation: pulseController,
-          builder: (_, __) {
-            final p = pulseController.value;
-            final scale = 0.7 + (p * 1.2);
-            final opacity = (1.0 - p).clamp(0.0, 1.0) * 0.45;
-            return Transform.scale(
-              scale: scale,
-              child: Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: dotColor.withOpacity(opacity),
+    return RepaintBoundary(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          AnimatedBuilder(
+            animation: pulseController,
+            builder: (_, __) {
+              final p = pulseController.value;
+              final scale = 0.7 + (p * 1.2);
+              final opacity = (1.0 - p).clamp(0.0, 1.0) * 0.45;
+              return Transform.scale(
+                scale: scale,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: dotColor.withOpacity(opacity),
+                  ),
                 ),
-              ),
-            );
-          },
-        ),
-        Container(
-          width: 15,
-          height: 15,
-          decoration: BoxDecoration(
-            color: dotColor,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2.6),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.28),
-                blurRadius: 6,
-              ),
-            ],
+              );
+            },
           ),
-        ),
-      ],
+          Container(
+            width: 15,
+            height: 15,
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2.6),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.28),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

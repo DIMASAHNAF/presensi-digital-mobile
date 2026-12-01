@@ -274,6 +274,26 @@ class RekapKehadiranDialog extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (user.noHpOrtu != null &&
+                            user.noHpOrtu!.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppColors.successBg,
+                              borderRadius: BorderRadius.circular(100),
+                            ),
+                            child: Text(
+                              'Aktif',
+                              style: GoogleFonts.inter(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.success,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

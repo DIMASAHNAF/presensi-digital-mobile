@@ -1,17 +1,19 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../core/constants/app_version.dart';
 import '../../core/models/dashboard_full_model.dart';
 import '../../core/services/api_service.dart';
+import '../../core/services/school_branding.dart';
 import '../../core/services/storage_service.dart';
-import '../auth/login_screen.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/ios_primitives.dart';
 import '../auth/auth_router.dart';
-import '../../core/constants/app_version.dart';
+import '../auth/login_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import 'force_update_screen.dart';
-import '../../core/theme/app_theme.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -41,11 +43,10 @@ class _SplashScreenState extends State<SplashScreen>
 
     _exitController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 650),
+      duration: const Duration(milliseconds: 520),
     );
 
-    // Apple-style pop-out expansion when transitioning out
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.4).animate(
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.18).animate(
       CurvedAnimation(
         parent: _exitController,
         curve: Curves.easeInOutCubic,
@@ -55,7 +56,7 @@ class _SplashScreenState extends State<SplashScreen>
     _opacityAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(
         parent: _exitController,
-        curve: const Interval(0.3, 1.0, curve: Curves.easeIn),
+        curve: const Interval(0.25, 1.0, curve: Curves.easeOut),
       ),
     );
 
@@ -69,8 +70,6 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _startLaunchSequence() async {
-    // Version gating: cek build minimum dari server (public). Gagal = lanjut
-    // (jangan blokir siswa hanya karena endpoint versi tak terjangkau).
     final appCfg = await ApiService.getAppConfig();
     if (appCfg != null) {
       final minBuild = (appCfg['min_build'] as num?)?.toInt() ?? 0;
@@ -85,7 +84,7 @@ class _SplashScreenState extends State<SplashScreen>
       }
     }
 
-    await Future.delayed(const Duration(milliseconds: 2000));
+    await Future.delayed(const Duration(milliseconds: 1850));
     if (!mounted) return;
 
     await _exitController.forward();
@@ -105,9 +104,12 @@ class _SplashScreenState extends State<SplashScreen>
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 400),
+        transitionDuration: const Duration(milliseconds: 360),
         pageBuilder: (_, animation, __) => FadeTransition(
-          opacity: animation,
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          ),
           child: destination,
         ),
       ),
@@ -116,172 +118,163 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final overlay = AppColors.isDark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark;
+
     return Scaffold(
-      backgroundColor:  AppColors.background, // Apple System Grouped Background
+      backgroundColor: AppColors.background,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark.copyWith(
-          statusBarColor: Colors.transparent,
-        ),
-        child: AnimatedBuilder(
-          animation: _exitController,
-          builder: (context, child) {
-            return Opacity(
-              opacity: _opacityAnimation.value,
-              child: Transform.scale(
-                scale: _scaleAnimation.value,
-                child: child,
-              ),
-            );
-          },
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Spacer(flex: 3),
-
-                //  Apple Pop-out Logo with Subtle Shockwave Ring
-                Stack(
-                  alignment: Alignment.center,
+        value: overlay.copyWith(statusBarColor: Colors.transparent),
+        child: SafeArea(
+          child: AnimatedBuilder(
+            animation: _exitController,
+            builder: (context, child) {
+              return Opacity(
+                opacity: _opacityAnimation.value,
+                child: Transform.scale(
+                  scale: _scaleAnimation.value,
+                  child: child,
+                ),
+              );
+            },
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Outer subtle shockwave ring
-                    Container(
-                      width: 130,
-                      height: 130,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color:  AppColors.primaryBlue.withOpacity(0.2),
-                          width: 1.5,
-                        ),
-                      ),
-                    )
-                        .animate(
-                          onPlay: (controller) => controller.repeat(),
-                        )
-                        .scale(
-                          begin: const Offset(0.85, 0.85),
-                          end: const Offset(1.3, 1.3),
-                          duration: 1800.ms,
-                          curve: Curves.easeOutCubic,
-                        )
-                        .fadeOut(duration: 1800.ms),
+                    const Spacer(flex: 3),
 
-                    // Middle pure white card backdrop
-                    Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.surface,
-                        border: Border.all(
-                          color:  AppColors.border,
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
-                            blurRadius: 24,
-                            offset: const Offset(0, 6),
-                          ),
+                    // GPU-isolated 60fps concentric shockwave + Real School Crest
+                    RepaintBoundary(
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            width: 132,
+                            height: 132,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.primaryBlue.withOpacity(0.22),
+                                width: 1.5,
+                              ),
+                            ),
+                          )
+                              .animate(onPlay: (c) => c.repeat())
+                              .scale(
+                                begin: const Offset(0.86, 0.86),
+                                end: const Offset(1.32, 1.32),
+                                duration: 1700.ms,
+                                curve: Curves.easeOutCubic,
+                              )
+                              .fadeOut(duration: 1700.ms),
+                          const SchoolCrestBadge(size: 102, padding: 14)
+                              .animate()
+                              .scale(
+                                begin: const Offset(0.72, 0.72),
+                                end: const Offset(1.0, 1.0),
+                                duration: 560.ms,
+                                curve: Curves.easeOutBack,
+                              )
+                              .fadeIn(duration: 320.ms),
                         ],
                       ),
                     ),
 
-                    // App Logo
-                    Image.asset(
-                      'assets/images/logo.png',
-                      width: 68,
-                      height: 68,
-                      errorBuilder: (_, __, ___) =>  Icon(
-                        CupertinoIcons.checkmark_seal_fill,
-                        size: 56,
-                        color: AppColors.primaryBlue,
+                    const SizedBox(height: 26),
+
+                    // Figcraft 01 Title & School Subtitle
+                    Text(
+                      'Presensi Siswa',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textMain,
+                        letterSpacing: -0.5,
                       ),
                     )
-                        .animate()
-                        .scale(
-                          begin: const Offset(0.4, 0.4),
-                          end: const Offset(1.0, 1.0),
-                          duration: 700.ms,
-                          curve: Curves.easeOutBack,
-                        )
-                        .fadeIn(duration: 350.ms),
-                  ],
-                ),
+                        .animate(delay: 220.ms)
+                        .fadeIn(duration: 360.ms)
+                        .slideY(
+                            begin: 0.12, end: 0, curve: Curves.easeOutCubic),
 
-                const SizedBox(height: 28),
+                    const SizedBox(height: 5),
 
-                //  Apple Typography
-                Text(
-                  'PRESENSI SISWA',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color:  AppColors.textMain,
-                    letterSpacing: 2.0,
-                  ),
-                )
-                    .animate(delay: 300.ms)
-                    .fadeIn(duration: 400.ms)
-                    .slideY(begin: 0.15, end: 0, curve: Curves.easeOutCubic),
+                    Text(
+                      SchoolBranding.name,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brandTint,
+                        letterSpacing: 0.1,
+                      ),
+                    )
+                        .animate(delay: 320.ms)
+                        .fadeIn(duration: 360.ms)
+                        .slideY(
+                            begin: 0.12, end: 0, curve: Curves.easeOutCubic),
 
-                const SizedBox(height: 6),
+                    const SizedBox(height: 36),
 
-                Text(
-                  'SMK NEGERI 1 BERINGIN',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color:  AppColors.primaryBlue,
-                    letterSpacing: 1.2,
-                  ),
-                )
-                    .animate(delay: 450.ms)
-                    .fadeIn(duration: 400.ms)
-                    .slideY(begin: 0.15, end: 0, curve: Curves.easeOutCubic),
-
-                const SizedBox(height: 40),
-
-                //  Sleek iOS Progress Capsule
-                Container(
-                  width: 130,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color:  AppColors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
+                    // Smooth 60fps iOS Progress Track
+                    RepaintBoundary(
                       child: Container(
-                        width: 50,
+                        width: 140,
+                        height: 4.5,
                         decoration: BoxDecoration(
-                          color:  AppColors.primaryBlue,
-                          borderRadius: BorderRadius.circular(2),
+                          color: AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              width: 140,
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryBlue,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            )
+                                .animate()
+                                .scaleX(
+                                  begin: 0.12,
+                                  end: 0.88,
+                                  alignment: Alignment.centerLeft,
+                                  duration: 1500.ms,
+                                  curve: Curves.easeInOutCubic,
+                                ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                )
-                    .animate(delay: 550.ms)
-                    .fadeIn(duration: 400.ms),
+                    ).animate(delay: 400.ms).fadeIn(duration: 320.ms),
 
-                const Spacer(flex: 3),
+                    const Spacer(flex: 3),
 
-                //  Bottom Branding
-                Text(
-                  'Portal Presensi Digital Siswa',
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color:  AppColors.textMuted,
-                    letterSpacing: 0.4,
-                  ),
-                ).animate(delay: 700.ms).fadeIn(duration: 500.ms),
+                    // Official Kolaborasi Sumut Berkah Co-Branding Footer
+                    Column(
+                      children: [
+                        const KolaborasiSumutLogo(height: 24),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Portal Presensi Siswa • v$kAppVersionName',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ).animate(delay: 520.ms).fadeIn(duration: 420.ms),
 
-                const SizedBox(height: 36),
-              ],
+                    const SizedBox(height: 28),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

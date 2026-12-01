@@ -406,15 +406,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
       height: 120,
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primaryDeep,
-            AppColors.primaryDeep,
-            AppColors.primaryBlue.withOpacity(0.85),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppColors.maroonBannerGradient,
       ),
       child: Stack(
         fit: StackFit.expand,

@@ -288,10 +288,10 @@ class _DeviceDialogState extends State<DeviceDialog> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.link_off_rounded, size: 18, color: Colors.white),
+                  const Icon(CupertinoIcons.link, size: 17, color: Colors.white),
                   const SizedBox(width: 8),
                   Text(
-                    'Lepas Perangkat Ini',
+                    'Lepas Tautan Perangkat',
                     style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: Colors.white),
                   ),
                 ],

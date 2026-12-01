@@ -3,10 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 
 import '../theme/app_theme.dart';
 
-/// C13. Placeholder skeleton: kotak abu + shimmer.
-///
-/// Dipakai untuk menggantikan spinner pada layar yang memuat daftar/kartu,
-/// supaya tata letak tidak "melompat" saat data datang.
+/// C13. Placeholder skeleton: kotak semantik + shimmer GPU-isolated (60 FPS).
 class SkeletonBox extends StatelessWidget {
   final double? width;
   final double height;
@@ -25,14 +22,14 @@ class SkeletonBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.border,
+        color: AppColors.surfaceMuted,
         borderRadius: BorderRadius.circular(radius),
       ),
     );
   }
 }
 
-/// C13. Membungkus pohon skeleton dengan animasi shimmer berulang.
+/// C13. Membungkus pohon skeleton dalam RepaintBoundary agar shimmer tetap 60 FPS.
 class SkeletonShimmer extends StatelessWidget {
   final Widget child;
 
@@ -40,8 +37,15 @@ class SkeletonShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return child
-        .animate(onPlay: (c) => c.repeat())
-        .shimmer(duration: 1200.ms, color: AppColors.surface.withOpacity(0.55));
+    return RepaintBoundary(
+      child: child
+          .animate(onPlay: (c) => c.repeat())
+          .shimmer(
+            duration: 1250.ms,
+            color: AppColors.isDark
+                ? Colors.white.withOpacity(0.10)
+                : Colors.white.withOpacity(0.65),
+          ),
+    );
   }
 }

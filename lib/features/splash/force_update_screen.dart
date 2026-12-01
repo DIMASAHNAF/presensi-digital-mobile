@@ -2,11 +2,15 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../core/theme/app_theme.dart';
 
-/// Layar wajib update ketika build aplikasi < min_build dari server.
+import '../../core/constants/app_version.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/ios_primitives.dart';
+
+/// Figcraft 02 — Layar wajib update ketika build aplikasi < min_build dari server.
 class ForceUpdateScreen extends StatelessWidget {
   final bool blocking;
   final String? storeUrl;
@@ -58,52 +62,86 @@ class ForceUpdateScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(CupertinoIcons.arrow_down_circle,
-                    size: 72, color: AppColors.primaryBlue),
-                const SizedBox(height: 24),
-                Text(
-                  'Perbarui Aplikasi',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryDark,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: AppColors.cardDecoration(
+                      radius: 22,
+                      elevated: true,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IosIconSquircle(
+                          icon: CupertinoIcons.arrow_down_circle_fill,
+                          color: AppColors.brandTint,
+                          backgroundColor: AppColors.infoBg,
+                          size: 64,
+                          iconSize: 32,
+                          radius: 18,
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'Perbarui Aplikasi',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textMain,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          blocking
+                              ? 'Versi aplikasi Anda sudah tidak didukung. Perbarui untuk melanjutkan presensi.'
+                              : 'Versi baru tersedia dengan peningkatan keamanan dan performa.',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            height: 1.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        IosPrimaryButton(
+                          label: buttonLabel,
+                          icon: CupertinoIcons.cloud_download_fill,
+                          onPressed: () async {
+                            final uri = Uri.tryParse(updateUrl);
+                            if (uri != null) {
+                              await launchUrl(
+                                uri,
+                                mode: LaunchMode.externalApplication,
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  )
+                      .animate()
+                      .fadeIn(duration: 360.ms, curve: Curves.easeOutCubic)
+                      .slideY(begin: 0.04, end: 0, curve: Curves.easeOutCubic),
+                  const Spacer(),
+                  Text(
+                    'Versi terpasang $kAppVersionName',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textMuted,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  blocking
-                      ? 'Versi aplikasi Anda sudah tidak didukung. Silakan perbarui untuk melanjutkan presensi.'
-                      : 'Versi baru tersedia dengan perbaikan penting.',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
-                    fontSize: 15,
-                    height: 1.5,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                SizedBox(
-                  width: double.infinity,
-                  child: CupertinoButton(
-                    color: AppColors.primaryBlue,
-                    borderRadius: BorderRadius.circular(14),
-                    onPressed: () async {
-                      final uri = Uri.tryParse(updateUrl);
-                      if (uri != null) {
-                        await launchUrl(uri, mode: LaunchMode.externalApplication);
-                      }
-                    },
-                    child: Text(buttonLabel,
-                        style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w600, fontSize: 16)),
-                  ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  const KolaborasiSumutLogo(height: 20),
+                ],
+              ),
             ),
           ),
         ),

@@ -1,12 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../../../core/constants/api_constants.dart';
 import '../../../core/models/dashboard_full_model.dart';
-import '../dialogs/classmate_detail_dialog.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ios_primitives.dart';
+import '../dialogs/classmate_detail_dialog.dart';
 
 class TemanTab extends StatefulWidget {
   final DashboardFullModel data;
@@ -41,15 +42,20 @@ class _TemanTabState extends State<TemanTab> {
     final classmates = widget.data.temanSekelas;
     final user = widget.data.user;
 
-    final hadirCount = classmates.where((c) => c.statusHariIni.toLowerCase() == 'hadir').length;
+    final hadirCount = classmates
+        .where((c) => c.statusHariIni.toLowerCase() == 'hadir')
+        .length;
     final belumCount = classmates.length - hadirCount;
-    final attendanceRatio = classmates.isNotEmpty ? hadirCount / classmates.length : 0.0;
+    final attendanceRatio =
+        classmates.isNotEmpty ? hadirCount / classmates.length : 0.0;
 
     final filtered = classmates.where((cm) {
-      if (_selectedFilter == 'Hadir' && cm.statusHariIni.toLowerCase() != 'hadir') {
+      if (_selectedFilter == 'Hadir' &&
+          cm.statusHariIni.toLowerCase() != 'hadir') {
         return false;
       }
-      if (_selectedFilter == 'Belum Hadir' && cm.statusHariIni.toLowerCase() == 'hadir') {
+      if (_selectedFilter == 'Belum Hadir' &&
+          cm.statusHariIni.toLowerCase() == 'hadir') {
         return false;
       }
 
@@ -67,14 +73,14 @@ class _TemanTabState extends State<TemanTab> {
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      padding: const EdgeInsets.only(left: 18, right: 18, top: 4, bottom: 130),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 120),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          //  1. LIVE CLASS ATTENDANCE SUMMARY (Overflow-safe Apple inset card)
+          // 1. Live Class Attendance Summary Card
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: AppColors.cardDecoration(radius: 22, elevated: true),
+            decoration: AppColors.cardDecoration(radius: 20, elevated: true),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -88,7 +94,7 @@ class _TemanTabState extends State<TemanTab> {
                             'KEHADIRAN KELAS HARI INI',
                             style: GoogleFonts.inter(
                               fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
                               color: AppColors.textMuted,
                               letterSpacing: 0.6,
                             ),
@@ -99,10 +105,10 @@ class _TemanTabState extends State<TemanTab> {
                           Text(
                             user.kelas,
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 21,
+                              fontSize: 20,
                               fontWeight: FontWeight.w800,
                               color: AppColors.textMain,
-                              letterSpacing: -0.45,
+                              letterSpacing: -0.4,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -111,38 +117,17 @@ class _TemanTabState extends State<TemanTab> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: AppColors.infoBg,
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            CupertinoIcons.person_2_fill,
-                            size: 14,
-                            color: AppColors.primaryBlue,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${classmates.length} Siswa',
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primaryBlue,
-                            ),
-                          ),
-                        ],
-                      ),
+                    IosStatusPill(
+                      label: '${classmates.length} Siswa',
+                      icon: CupertinoIcons.person_2_fill,
+                      color: AppColors.brandTint,
+                      backgroundColor: AppColors.infoBg,
                     ),
                   ],
                 ),
 
                 const SizedBox(height: 14),
 
-                // Live Presence Ratio Bar
                 ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: SizedBox(
@@ -185,7 +170,7 @@ class _TemanTabState extends State<TemanTab> {
                               '$hadirCount Hadir (${(attendanceRatio * 100).toInt()}%)',
                               style: GoogleFonts.inter(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                                 color: AppColors.success,
                               ),
                               maxLines: 1,
@@ -210,29 +195,25 @@ class _TemanTabState extends State<TemanTab> {
             ),
           )
               .animate()
-              .fadeIn(duration: 400.ms, curve: Curves.easeOutCubic)
-              .slideY(begin: 0.04, end: 0, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 320.ms, curve: Curves.easeOutCubic)
+              .slideY(begin: 0.03, end: 0, curve: Curves.easeOutCubic),
 
           const SizedBox(height: 14),
 
-          //  2. SEARCH FIELD
+          // 2. Search Bar
           Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color:  AppColors.border, width: 1.0),
-            ),
+            decoration: AppColors.cardDecoration(radius: 14),
             child: TextField(
               controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val.trim()),
-              style: GoogleFonts.inter(fontSize: 13.5, color:  AppColors.primaryDark),
+              style: GoogleFonts.inter(fontSize: 13.5, color: AppColors.textMain),
               decoration: InputDecoration(
                 hintText: 'Cari teman sekelas...',
                 hintStyle: GoogleFonts.inter(
                   fontSize: 13,
-                  color:  AppColors.textMuted,
+                  color: AppColors.textMuted,
                 ),
-                prefixIcon:  Icon(
+                prefixIcon: Icon(
                   CupertinoIcons.search,
                   size: 18,
                   color: AppColors.textMuted,
@@ -243,7 +224,7 @@ class _TemanTabState extends State<TemanTab> {
                           _searchController.clear();
                           setState(() => _searchQuery = '');
                         },
-                        child:  Icon(
+                        child: Icon(
                           CupertinoIcons.clear_thick_circled,
                           size: 16,
                           color: AppColors.textMuted,
@@ -252,7 +233,7 @@ class _TemanTabState extends State<TemanTab> {
                     : null,
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
+                  horizontal: 14,
                   vertical: 13,
                 ),
               ),
@@ -261,7 +242,7 @@ class _TemanTabState extends State<TemanTab> {
 
           const SizedBox(height: 12),
 
-          //  3. iOS Segmented Filter Control
+          // 3. Native iOS 3-Segment Control
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
@@ -271,7 +252,8 @@ class _TemanTabState extends State<TemanTab> {
             child: Row(
               children: [
                 Expanded(
-                  child: _buildFilterChip('Semua (${classmates.length})', 'Semua'),
+                  child:
+                      _buildFilterChip('Semua (${classmates.length})', 'Semua'),
                 ),
                 Expanded(
                   child: _buildFilterChip('Hadir ($hadirCount)', 'Hadir'),
@@ -283,34 +265,30 @@ class _TemanTabState extends State<TemanTab> {
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          //  4. CLASSMATES LIST
+          // 4. Figcraft 10 Grouped Classmates List
           if (filtered.isEmpty)
             Container(
-              padding: const EdgeInsets.all(32),
-              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+              decoration: AppColors.cardDecoration(radius: 18),
               child: Column(
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color:  AppColors.background,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child:  Icon(
-                      CupertinoIcons.person_2,
-                      size: 26,
-                      color: AppColors.textMuted,
-                    ),
+                  IosIconSquircle(
+                    icon: CupertinoIcons.person_2,
+                    color: AppColors.textMuted,
+                    backgroundColor: AppColors.surfaceElevated,
+                    size: 48,
+                    iconSize: 22,
+                    radius: 14,
                   ),
                   const SizedBox(height: 12),
                   Text(
                     'Tidak ada teman yang cocok',
                     style: GoogleFonts.inter(
                       fontSize: 13,
-                      color:  AppColors.textMuted,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
                     ),
                   ),
                 ],
@@ -318,65 +296,57 @@ class _TemanTabState extends State<TemanTab> {
             )
           else
             Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color:  AppColors.border, width: 1.0),
-                boxShadow: [
-                  BoxShadow(
-                    color:  AppColors.shadow.withOpacity(0.02),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
+              decoration: AppColors.cardDecoration(radius: 18),
               child: ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: filtered.length,
                 separatorBuilder: (_, __) =>
-                     Divider(height: 1, indent: 70, color: AppColors.background),
+                    Divider(height: 1, indent: 70, color: AppColors.separator),
                 itemBuilder: (context, index) {
                   final cm = filtered[index];
                   final isHadir = cm.statusHariIni.toLowerCase() == 'hadir';
+                  final avatarUrl = ApiConstants.resolveStorageUrl(cm.avatar);
 
-                  return InkWell(
+                  return TactileScale(
+                    pressedScale: 0.985,
                     onTap: () {
-                      HapticFeedback.lightImpact();
                       ClassmateDetailDialog.show(
                         context,
                         classmate: cm,
                         kelasNama: user.kelas,
                       );
                     },
-                    borderRadius: BorderRadius.circular(20),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
                       child: Row(
                         children: [
-                          //  Clean Circular Avatar (Tanpa Titik Ganda)
                           Container(
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color:  AppColors.background,
-                              border: Border.all(color:  AppColors.border),
+                              color: AppColors.infoBg,
+                              border: Border.all(
+                                color: isHadir
+                                    ? AppColors.success.withOpacity(0.45)
+                                    : AppColors.separator,
+                                width: isHadir ? 1.5 : 0.8,
+                              ),
                             ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(100),
-                              clipBehavior: Clip.antiAliasWithSaveLayer,
-                              child: ApiConstants.resolveStorageUrl(cm.avatar).isNotEmpty
+                            child: ClipOval(
+                              child: avatarUrl.isNotEmpty
                                   ? Image.network(
-                                      ApiConstants.resolveStorageUrl(cm.avatar),
+                                      avatarUrl,
                                       fit: BoxFit.cover,
                                       errorBuilder: (_, __, ___) => Center(
                                         child: Text(
                                           cm.initials,
                                           style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w700,
-                                            color:  AppColors.primaryBlue,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.brandTint,
                                           ),
                                         ),
                                       ),
@@ -385,18 +355,15 @@ class _TemanTabState extends State<TemanTab> {
                                       child: Text(
                                         cm.initials,
                                         style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          color:  AppColors.primaryBlue,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.brandTint,
                                         ),
                                       ),
                                     ),
                             ),
                           ),
-
-                          const SizedBox(width: 14),
-
-                          // Name (Title Case) & NISN (Tanpa @)
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,7 +373,7 @@ class _TemanTabState extends State<TemanTab> {
                                   style: GoogleFonts.plusJakartaSans(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w700,
-                                    color:  AppColors.primaryDark,
+                                    color: AppColors.textMain,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -416,7 +383,7 @@ class _TemanTabState extends State<TemanTab> {
                                   'NISN • ${cm.username}',
                                   style: GoogleFonts.inter(
                                     fontSize: 11.5,
-                                    color:  AppColors.textMuted,
+                                    color: AppColors.textMuted,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -424,29 +391,42 @@ class _TemanTabState extends State<TemanTab> {
                               ],
                             ),
                           ),
-
-                          // Status Pill
+                          const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 4),
                             decoration: BoxDecoration(
-                              color: isHadir ?  AppColors.successBg :  AppColors.background,
-                              borderRadius: BorderRadius.circular(10),
+                              color: isHadir
+                                  ? AppColors.successBg
+                                  : AppColors.surfaceElevated,
+                              borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: isHadir ?  AppColors.successBorder :  AppColors.border,
+                                color: isHadir
+                                    ? AppColors.successBorder
+                                    : AppColors.separator,
                               ),
                             ),
                             child: Text(
                               isHadir
-                                  ? (cm.jamAbsen != null && cm.jamAbsen!.isNotEmpty
+                                  ? (cm.jamAbsen != null &&
+                                          cm.jamAbsen!.isNotEmpty
                                       ? 'Hadir ${cm.jamAbsen}'
                                       : 'Hadir')
-                                  : 'Belum Hadir',
+                                  : 'Belum',
                               style: GoogleFonts.inter(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                color: isHadir ? AppColors.success : AppColors.textMuted,
+                                color: isHadir
+                                    ? AppColors.success
+                                    : AppColors.textMuted,
                               ),
                             ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            CupertinoIcons.chevron_right,
+                            size: 13,
+                            color: AppColors.textQuaternary,
                           ),
                         ],
                       ),
@@ -462,20 +442,18 @@ class _TemanTabState extends State<TemanTab> {
 
   Widget _buildFilterChip(String label, String filterKey) {
     final isSelected = _selectedFilter == filterKey;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _selectedFilter = filterKey);
-      },
-      behavior: HitTestBehavior.opaque,
+    return TactileScale(
+      pressedScale: 0.96,
+      onTap: () => setState(() => _selectedFilter = filterKey),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(9.5),
-          boxShadow: isSelected
+          boxShadow: isSelected && !AppColors.isDark
               ? [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.06),

@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:intl/intl.dart';
 import '../../core/services/device_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -16,6 +18,7 @@ import '../../core/services/api_service.dart';
 import '../../core/services/telemetry_service.dart';
 import '../../core/services/location_service.dart';
 import '../../core/services/scan_queue_service.dart';
+import '../../core/widgets/ios_primitives.dart';
 import 'package:image/image.dart' as img;
 
 //  SCANNER SCREEN — face scan experience
@@ -684,14 +687,14 @@ class _ScannerScreenState extends State<ScannerScreen>
                                 ),
                               ),
                               child: const Icon(
-                                Icons.close_rounded,
+                                CupertinoIcons.xmark,
                                 color: Colors.white,
-                                size: 20,
+                                size: 18,
                               ),
                             ),
                           ),
 
-                          // GPS / Mode Geofence Pill
+                          // Live WIB Clock + GPS Status Pill (Figcraft 08)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
@@ -699,21 +702,21 @@ class _ScannerScreenState extends State<ScannerScreen>
                             ),
                             decoration: BoxDecoration(
                               color: !_geofenceConfig.active
-                                  ? const Color(0xFF34C759).withOpacity(0.20)
+                                  ? const Color(0xFF15803D).withOpacity(0.28)
                                   : (_isGpsValid
-                                      ? const Color(0xFF34C759)
-                                          .withOpacity(0.20)
-                                      : const Color(0xFFFF3B30)
-                                          .withOpacity(0.20)),
+                                      ? const Color(0xFF15803D)
+                                          .withOpacity(0.28)
+                                      : const Color(0xFFB91C1C)
+                                          .withOpacity(0.28)),
                               borderRadius: BorderRadius.circular(24),
                               border: Border.all(
                                 color: !_geofenceConfig.active
-                                    ? const Color(0xFF30D158).withOpacity(0.40)
+                                    ? const Color(0xFF4ADE80).withOpacity(0.45)
                                     : (_isGpsValid
-                                        ? const Color(0xFF30D158)
-                                            .withOpacity(0.40)
-                                        : const Color(0xFFFF6961)
-                                            .withOpacity(0.40)),
+                                        ? const Color(0xFF4ADE80)
+                                            .withOpacity(0.45)
+                                        : const Color(0xFFF87171)
+                                            .withOpacity(0.45)),
                               ),
                             ),
                             child: Row(
@@ -725,21 +728,21 @@ class _ScannerScreenState extends State<ScannerScreen>
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: !_geofenceConfig.active
-                                        ? const Color(0xFF30D158)
+                                        ? const Color(0xFF4ADE80)
                                         : (_isGpsValid
-                                            ? const Color(0xFF30D158)
-                                            : const Color(0xFFFF6961)),
+                                            ? const Color(0xFF4ADE80)
+                                            : const Color(0xFFF87171)),
                                   ),
                                 ),
                                 const SizedBox(width: 7),
                                 Text(
                                   !_geofenceConfig.active
-                                      ? 'Lokasi Bebas (Admin)'
+                                      ? 'Lokasi Bebas'
                                       : (_isGpsValid
-                                          ? 'GPS Terkunci'
+                                          ? 'Lokasi Valid'
                                           : 'Di Luar Area'),
                                   style: GoogleFonts.inter(
-                                    fontSize: 11,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,
                                   ),
@@ -763,7 +766,7 @@ class _ScannerScreenState extends State<ScannerScreen>
                                 ),
                               ),
                               child: const Icon(
-                                Icons.flip_camera_ios_rounded,
+                                CupertinoIcons.camera_rotate_fill,
                                 color: Colors.white,
                                 size: 19,
                               ),
@@ -772,26 +775,26 @@ class _ScannerScreenState extends State<ScannerScreen>
                         ],
                       ),
 
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
 
-                      // Scanner header title & subtitle
+                      // Scanner header title & live WIB clock
                       Text(
                         'Presensi Wajah',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 28,
+                          fontSize: 25,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
-                          letterSpacing: -0.6,
+                          letterSpacing: -0.5,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Text(
-                        'Posisikan wajah Anda di dalam lingkaran',
+                        '${DateFormat('HH:mm').format(DateTime.now().toUtc().add(const Duration(hours: 7)))} WIB • Posisikan wajah di dalam lingkaran',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
-                          fontSize: 13.5,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: Colors.white.withOpacity(0.70),
+                          color: Colors.white.withOpacity(0.72),
                         ),
                       ),
                     ],
@@ -799,171 +802,198 @@ class _ScannerScreenState extends State<ScannerScreen>
                 ),
               ),
 
-              //  2. Apple Face ID Center Biometric Portal
-              Center(
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // A. Apple Face ID 3D Radial Tick Dial (60 Sensory Rays)
-                    AnimatedBuilder(
-                      animation: Listenable.merge(
-                          [_pulseAnimation, _scanBeamAnimation]),
-                      builder: (context, _) {
-                        return CustomPaint(
-                          size: Size(
-                            circleDiameter + 70,
-                            circleDiameter + 70,
-                          ),
-                          painter: _AppleFaceIdRadialTickPainter(
-                            progress: _actionProgress,
-                            livenessState: _livenessState,
-                            pulseScale: _pulseAnimation.value,
-                          ),
-                        );
-                      },
-                    ),
-
-                    // B. Clean Circular Camera Window (Natural 1x Wide Angle, NO Zoom Crop)
-                    Container(
-                      width: circleDiameter,
-                      height: circleDiameter,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: _livenessState == LivenessState.faceAligned
-                                ? const Color(0xFF34C759).withOpacity(0.35)
-                                : Colors.black.withOpacity(0.60),
-                            blurRadius: 24,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: ClipOval(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            // Live Camera Feed
-                            _buildCameraViewport(),
-
-                            // animated face-alignment overlay
-                            AnimatedBuilder(
-                              animation: _scanBeamAnimation,
-                              builder: (context, _) {
-                                return CustomPaint(
-                                  painter: _BiometricMeshPainter(
-                                    beamProgress: _scanBeamAnimation.value,
-                                    progress: _actionProgress,
-                                    isAligned: _livenessState ==
-                                        LivenessState.faceAligned,
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
+              //  2. Center Biometric Portal (GPU-isolated 60fps RepaintBoundary)
+              Positioned(
+                top: 145,
+                left: 0,
+                right: 0,
+                bottom: 245,
+                child: Center(
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // A. 60 Radial Sensory Rays (RepaintBoundary isolated)
+                      RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: Listenable.merge(
+                              [_pulseAnimation, _scanBeamAnimation]),
+                          builder: (context, _) {
+                            return CustomPaint(
+                              size: Size(
+                                circleDiameter + 56,
+                                circleDiameter + 56,
+                              ),
+                              painter: _AppleFaceIdRadialTickPainter(
+                                progress: _actionProgress,
+                                livenessState: _livenessState,
+                                pulseScale: _pulseAnimation.value,
+                              ),
+                            );
+                          },
                         ),
                       ),
-                    ),
 
-                    // C. Fine Inner Glass Ring
-                    IgnorePointer(
-                      child: Container(
+                      // B. Circular Camera Window (Natural 1x Wide Angle)
+                      Container(
                         width: circleDiameter,
                         height: circleDiameter,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _livenessState == LivenessState.faceAligned
-                                ? const Color(0xFF30D158).withOpacity(0.70)
-                                : Colors.white.withOpacity(0.30),
-                            width: 2.0,
+                          boxShadow: [
+                            BoxShadow(
+                              color: _livenessState == LivenessState.faceAligned
+                                  ? const Color(0xFF4ADE80).withOpacity(0.32)
+                                  : Colors.black.withOpacity(0.60),
+                              blurRadius: 24,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              _buildCameraViewport(),
+                              RepaintBoundary(
+                                child: AnimatedBuilder(
+                                  animation: _scanBeamAnimation,
+                                  builder: (context, _) {
+                                    return CustomPaint(
+                                      painter: _BiometricMeshPainter(
+                                        beamProgress: _scanBeamAnimation.value,
+                                        progress: _actionProgress,
+                                        isAligned: _livenessState ==
+                                            LivenessState.faceAligned,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
 
-              //  3. Bottom Apple Controls & Dynamic Status Capsule
-              if (_scanState == ScanState.ready)
-                Positioned(
-                  left: 20,
-                  right: 20,
-                  bottom: 34,
-                  child: SafeArea(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Live Status Capsule (Dynamic Prompt + Percentage)
-                        _buildAppleStatusCapsule(),
-
-                        const SizedBox(height: 22),
-
-                        // Apple-Style Shutter Button
-                        GestureDetector(
-                          onTap: _onShutterPressed,
-                          child: Container(
-                            width: 76,
-                            height: 76,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 3.5,
-                              ),
-                              color: Colors.white.withOpacity(0.12),
-                            ),
-                            padding: const EdgeInsets.all(5),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  colors: _livenessState ==
-                                          LivenessState.faceAligned
-                                      ? [
-                                          const Color(0xFF34C759),
-                                          const Color(0xFF34C759)
-                                        ]
-                                      : [
-                                          const Color(0xFF007AFF),
-                                          const Color(0xFF007AFF)
-                                        ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: (_livenessState ==
-                                                LivenessState.faceAligned
-                                            ? const Color(0xFF34C759)
-                                            : const Color(0xFF007AFF))
-                                        .withOpacity(0.45),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: const Center(
-                                child: Icon(
-                                  Icons.face_unlock_rounded,
-                                  color: Colors.white,
-                                  size: 32,
-                                ),
-                              ),
+                      // C. Fine Inner Glass Ring
+                      IgnorePointer(
+                        child: Container(
+                          width: circleDiameter,
+                          height: circleDiameter,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: _livenessState == LivenessState.faceAligned
+                                  ? const Color(0xFF4ADE80).withOpacity(0.75)
+                                  : Colors.white.withOpacity(0.30),
+                              width: 2.0,
                             ),
                           ),
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
 
-                        const SizedBox(height: 12),
+              //  3. Figcraft 08 Bottom Verification Sheet + Confirm Trigger
+              if (_scanState == ScanState.ready)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 16,
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Live Status Capsule (when scanning sweep active)
+                        if (_livenessState == LivenessState.faceAligned) ...[
+                          _buildAppleStatusCapsule(),
+                          const SizedBox(height: 12),
+                        ],
 
-                        Text(
-                          'Posisikan seluruh wajah di dalam lingkaran lalu sentuh tombol untuk memindai',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white.withOpacity(0.70),
+                        // Figcraft 08 Sleek Dark Glass Verification Sheet
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1C1C1E).withOpacity(0.94),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.12),
+                              width: 0.9,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Center(
+                                child: Container(
+                                  width: 36,
+                                  height: 4,
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.22),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                              // 2-Row Verification Checklist (Figcraft 08)
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF2C2C2E),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.08),
+                                  ),
+                                ),
+                                child: Column(
+                                  children: [
+                                    _buildVerifyCheckRow(
+                                      icon: CupertinoIcons.viewfinder,
+                                      label: _isCameraReady
+                                          ? 'Kamera biometrik aktif'
+                                          : 'Menyiapkan kamera...',
+                                      badgeText:
+                                          _isCameraReady ? 'Siap' : 'Memuat',
+                                      ok: _isCameraReady,
+                                    ),
+                                    Divider(
+                                      height: 1,
+                                      indent: 42,
+                                      color: Colors.white.withOpacity(0.08),
+                                    ),
+                                    _buildVerifyCheckRow(
+                                      icon: CupertinoIcons.location_solid,
+                                      label: !_geofenceConfig.active
+                                          ? 'Area bebas (kebijakan admin)'
+                                          : (_geofenceResult?.verifiedByWifi ==
+                                                  true
+                                              ? 'WiFi resmi sekolah'
+                                              : (_geofenceResult != null
+                                                  ? 'Area sekolah (${_geofenceResult!.distanceMeters.toStringAsFixed(0)} m)'
+                                                  : 'Mengunci lokasi kampus...')),
+                                      badgeText: !_geofenceConfig.active ||
+                                              _isGpsValid
+                                          ? 'Lokasi valid'
+                                          : 'Di luar area',
+                                      ok: !_geofenceConfig.active || _isGpsValid,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              IosPrimaryButton(
+                                label: 'Konfirmasi Presensi',
+                                icon: CupertinoIcons.camera_viewfinder,
+                                backgroundColor:
+                                    _livenessState == LivenessState.faceAligned
+                                        ? const Color(0xFF15803D)
+                                        : const Color(0xFF0066EE),
+                                height: 50,
+                                onPressed: _onShutterPressed,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -1002,6 +1032,68 @@ class _ScannerScreenState extends State<ScannerScreen>
             ],
           );
         },
+      ),
+    );
+  }
+
+  //  FIGCRAFT 08 VERIFICATION CHECK ROW
+
+  Widget _buildVerifyCheckRow({
+    required IconData icon,
+    required String label,
+    required String badgeText,
+    required bool ok,
+  }) {
+    final badgeColor = ok ? const Color(0xFF4ADE80) : const Color(0xFFF87171);
+    final badgeBg = ok ? const Color(0xFF0D2E16) : const Color(0xFF331214);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: Colors.white.withOpacity(0.85)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+            decoration: BoxDecoration(
+              color: badgeBg,
+              borderRadius: BorderRadius.circular(100),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  ok
+                      ? CupertinoIcons.checkmark_alt
+                      : CupertinoIcons.exclamationmark,
+                  size: 11,
+                  color: badgeColor,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  badgeText,
+                  style: GoogleFonts.inter(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: badgeColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1179,21 +1271,23 @@ class _ScannerScreenState extends State<ScannerScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Vector Apple Face ID Glyph (Brackets + Eyes/Nose/Smile or Checkmark)
-                  SizedBox(
-                    width: 76,
-                    height: 76,
-                    child: AnimatedBuilder(
-                      animation: _scanBeamAnimation,
-                      builder: (context, _) {
-                        return CustomPaint(
-                          painter: _AppleFaceIdGlyphPainter(
-                            isProcessing: isProcessing,
-                            isSuccess: isSuccess,
-                            beamProgress: _scanBeamAnimation.value,
-                          ),
-                        );
-                      },
+                  // Vector Biometric Glyph (RepaintBoundary 60fps isolated)
+                  RepaintBoundary(
+                    child: SizedBox(
+                      width: 76,
+                      height: 76,
+                      child: AnimatedBuilder(
+                        animation: _scanBeamAnimation,
+                        builder: (context, _) {
+                          return CustomPaint(
+                            painter: _AppleFaceIdGlyphPainter(
+                              isProcessing: isProcessing,
+                              isSuccess: isSuccess,
+                              beamProgress: _scanBeamAnimation.value,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
 

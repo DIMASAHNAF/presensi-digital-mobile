@@ -1,17 +1,21 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/link.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../../core/constants/api_constants.dart';
+import '../../../core/constants/app_version.dart';
 import '../../../core/models/dashboard_full_model.dart';
 import '../../../core/models/user_model.dart';
+import '../../../core/services/theme_service.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ios_primitives.dart';
 import '../dialogs/change_password_dialog.dart';
 import '../dialogs/edit_profile_dialog.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/services/theme_service.dart';
+import '../dialogs/info_teknis_dialog.dart';
 
 class ProfilTab extends StatelessWidget {
   final DashboardFullModel data;
@@ -44,6 +48,17 @@ class ProfilTab extends StatelessWidget {
     );
   }
 
+  String _themeLabel(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.dark:
+        return 'Gelap';
+      case ThemeMode.light:
+        return 'Terang';
+      case ThemeMode.system:
+        return 'Sistem';
+    }
+  }
+
   Widget _buildThemeTile(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: ThemeService.mode,
@@ -51,10 +66,14 @@ class ProfilTab extends StatelessWidget {
         final isDark = mode == ThemeMode.dark ||
             (mode == ThemeMode.system &&
                 MediaQuery.of(context).platformBrightness == Brightness.dark);
-        return _buildActionTile(
-          icon: isDark ? CupertinoIcons.moon_stars_fill : CupertinoIcons.sun_max_fill,
+        return _buildTile(
+          icon: isDark
+              ? CupertinoIcons.moon_stars_fill
+              : CupertinoIcons.sun_max_fill,
           iconColor: AppColors.primaryIndigo,
+          iconBg: AppColors.indigoBg,
           label: 'Tampilan',
+          value: _themeLabel(mode),
           onTap: () => _openThemeSheet(context),
         );
       },
@@ -67,48 +86,67 @@ class ProfilTab extends StatelessWidget {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppColors.radiusSheet),
+        ),
       ),
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 8),
+            const IosSheetGrabber(),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
               child: Text(
                 'Pilih Tampilan',
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 16,
+                  fontSize: 17,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textMain,
                 ),
               ),
             ),
             for (final entry in const [
-              (ThemeMode.system, 'Ikuti Sistem', CupertinoIcons.device_phone_portrait),
-              (ThemeMode.light, 'Terang', CupertinoIcons.sun_max_fill),
-              (ThemeMode.dark, 'Gelap', CupertinoIcons.moon_stars_fill),
+              (
+                ThemeMode.system,
+                'Ikuti Sistem',
+                CupertinoIcons.device_phone_portrait,
+              ),
+              (ThemeMode.light, 'Mode Terang', CupertinoIcons.sun_max_fill),
+              (
+                ThemeMode.dark,
+                'Mode Gelap (OLED)',
+                CupertinoIcons.moon_stars_fill,
+              ),
             ])
               ListTile(
-                leading: Icon(entry.$3, color: AppColors.primaryIndigo),
+                leading: IosIconSquircle(
+                  icon: entry.$3,
+                  color: AppColors.primaryIndigo,
+                  backgroundColor: AppColors.indigoBg,
+                  size: 34,
+                  iconSize: 17,
+                  radius: 10,
+                ),
                 title: Text(
                   entry.$2,
                   style: GoogleFonts.inter(
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textMain,
                   ),
                 ),
                 trailing: ThemeService.mode.value == entry.$1
                     ? Icon(CupertinoIcons.checkmark_alt,
-                        color: AppColors.primaryBlue)
+                        color: AppColors.brandTint)
                     : null,
                 onTap: () {
+                  HapticFeedback.selectionClick();
                   ThemeService.set(entry.$1);
                   Navigator.of(ctx).pop();
                 },
               ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -146,7 +184,8 @@ class ProfilTab extends StatelessWidget {
       SnackBar(
         content: Text(
           '$label disalin ke papan klip!',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: Colors.white),
+          style: GoogleFonts.inter(
+              fontWeight: FontWeight.w600, color: Colors.white),
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -164,56 +203,55 @@ class ProfilTab extends StatelessWidget {
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      padding: const EdgeInsets.only(left: 18, right: 18, top: 8, bottom: 130),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 124),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          //  1. APPLE ID HERO CARD WITH CURVED WAVE BANNER
+          // 1. Figcraft 11 Apple ID Hero Card with Signature Maroon Cover Banner
           _buildAppleIDHero(context, user)
               .animate()
-              .fadeIn(duration: 400.ms, curve: Curves.easeOutCubic)
-              .scale(
-                begin: const Offset(0.97, 0.97),
-                end: const Offset(1, 1),
-                duration: 400.ms,
-                curve: Curves.easeOutBack,
-              ),
+              .fadeIn(duration: 320.ms, curve: Curves.easeOutCubic)
+              .slideY(begin: 0.03, end: 0, curve: Curves.easeOutCubic),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          //  2. DATA AKADEMIK & IDENTITAS SISWA (Matching Reference Photo)
+          // 2. Data Akademik & Identitas Card (DAPODIK)
           _buildDapodikAcademicCard(context, user)
               .animate()
-              .fadeIn(duration: 400.ms, delay: 100.ms, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 320.ms, delay: 60.ms, curve: Curves.easeOutCubic),
 
           const SizedBox(height: 16),
 
-          //  3. NOTIFIKASI ORANG TUA (Stacked 2-Baris Anti-Tabrakan)
+          // 3. Notifikasi WhatsApp Orang Tua
           _buildSectionHeader('NOTIFIKASI WHATSAPP ORANG TUA'),
           const SizedBox(height: 8),
           _buildWhatsAppNotificationCard(context, user),
 
           const SizedBox(height: 16),
 
-          //  4. BIOMETRIK & KEAMANAN
+          // 4. Biometrik & Keamanan
           _buildSectionHeader('BIOMETRIK & KEAMANAN'),
           const SizedBox(height: 8),
           _buildGroupedCard([
             _buildTile(
               icon: CupertinoIcons.viewfinder,
-              iconColor: user.isFaceEnrolled
-                  ? AppColors.success
-                  : AppColors.warning,
-              label: 'Face ID Biometrik',
-              value: user.isFaceEnrolled ? 'Aktif' : 'Belum Rekam',
-              valueColor: user.isFaceEnrolled
-                  ? AppColors.success
-                  : AppColors.warning,
+              iconColor:
+                  user.isFaceEnrolled ? AppColors.success : AppColors.warning,
+              iconBg: user.isFaceEnrolled
+                  ? AppColors.successBg
+                  : AppColors.warningBg,
+              label: 'Biometrik Wajah',
+              value: user.isFaceEnrolled
+                  ? 'Terverifikasi & Aktif'
+                  : 'Belum Rekam',
+              valueColor:
+                  user.isFaceEnrolled ? AppColors.success : AppColors.warningText,
               onTap: !user.isFaceEnrolled ? onOpenEnrollment : null,
             ),
             _buildActionTile(
-              icon: CupertinoIcons.lock_shield,
-              iconColor:  AppColors.primaryBlue,
+              icon: CupertinoIcons.lock_shield_fill,
+              iconColor: AppColors.brandTint,
+              iconBg: AppColors.infoBg,
               label: 'Ubah Kata Sandi Akun',
               isLast: true,
               onTap: () => _openChangePassword(context),
@@ -222,83 +260,77 @@ class ProfilTab extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          //  5. AKSI AKUN (iOS Inset Group)
+          // 5. Pengaturan (Figcraft 11 + 17A Info Teknis Sheet)
           _buildSectionHeader('PENGATURAN'),
           const SizedBox(height: 8),
           _buildGroupedCard([
             _buildThemeTile(context),
+            _buildTile(
+              icon: CupertinoIcons.info_circle_fill,
+              iconColor: AppColors.brandTint,
+              iconBg: AppColors.infoBg,
+              label: 'Info Teknis & Keamanan',
+              value: 'v$kAppVersionName',
+              onTap: () => InfoTeknisDialog.show(context),
+            ),
             _buildActionTile(
               icon: CupertinoIcons.pencil,
-              iconColor:  AppColors.primaryBlue,
+              iconColor: AppColors.brandTint,
+              iconBg: AppColors.infoBg,
               label: 'Edit Profil Siswa',
               onTap: () => _openEdit(context),
             ),
             _buildActionTile(
               icon: CupertinoIcons.square_arrow_right,
-              iconColor:  AppColors.danger,
+              iconColor: AppColors.danger,
+              iconBg: AppColors.dangerBg,
               label: 'Keluar dari Akun',
-              textColor:  AppColors.danger,
+              textColor: AppColors.danger,
               isLast: true,
               onTap: onLogout,
             ),
           ]),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
 
-          // Footer
-          Center(
-            child: Text(
-              'Portal Siswa • SMK Negeri 1 Beringin',
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color:  AppColors.textMuted,
+          // Official School & Kolaborasi Sumut Berkah Co-Branding Footer
+          Column(
+            children: [
+              const KolaborasiSumutLogo(height: 20),
+              const SizedBox(height: 6),
+              Text(
+                'Portal Siswa • SMK Negeri 1 Beringin • v$kAppVersionName',
+                style: GoogleFonts.inter(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textMuted,
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  //  1. APPLE ID HERO CARD WITH CURVED WAVE BANNER
-
   Widget _buildAppleIDHero(BuildContext context, UserModel user) {
     final bannerUrl = ApiConstants.resolveStorageUrl(user.banner);
     final hasBanner = bannerUrl.isNotEmpty;
+    final avatarUrl = ApiConstants.resolveStorageUrl(user.avatar);
 
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color:  AppColors.border, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color:  AppColors.shadow.withOpacity(0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: AppColors.cardDecoration(radius: 22, elevated: true),
       child: Column(
         children: [
-          //  Wave Curved Header Banner
+          // Figcraft 11 Signature Maroon Curved Wave Cover Banner
           ClipPath(
             clipper: _ProfileWaveClipper(),
             child: Container(
-              height: 125,
+              height: 122,
               width: double.infinity,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                     AppColors.primaryDeep,
-                     AppColors.primaryDeep,
-                     AppColors.primaryBlue.withOpacity(0.85),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                gradient: AppColors.maroonBannerGradient,
               ),
               child: Stack(
                 fit: StackFit.expand,
@@ -313,42 +345,50 @@ class ProfilTab extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          Colors.black.withOpacity(0.40),
+                          Colors.black.withOpacity(0.28),
                           Colors.transparent,
-                          Colors.black.withOpacity(0.35),
+                          Colors.black.withOpacity(0.32),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                       ),
                     ),
                   ),
-                  // Top Pill inside Banner
+                  // Top-left Biometric Status Pill
                   Positioned(
                     top: 12,
                     left: 14,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4.5),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.55),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withOpacity(0.25), width: 0.8),
+                        color: Colors.black.withOpacity(0.52),
+                        borderRadius: BorderRadius.circular(100),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.24),
+                          width: 0.8,
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            width: 6,
-                            height: 6,
+                            width: 6.5,
+                            height: 6.5,
                             decoration: BoxDecoration(
-                              color: user.isFaceEnrolled ? AppColors.success :  AppColors.warning,
+                              color: user.isFaceEnrolled
+                                  ? const Color(0xFF4ADE80)
+                                  : const Color(0xFFFB923C),
                               shape: BoxShape.circle,
                             ),
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 6),
                           Text(
-                            user.isFaceEnrolled ? 'Face ID Aktif' : 'Belum Wajah',
+                            user.isFaceEnrolled
+                                ? 'Biometrik Aktif'
+                                : 'Belum Wajah',
                             style: GoogleFonts.inter(
-                              fontSize: 10,
+                              fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
                             ),
@@ -357,24 +397,28 @@ class ProfilTab extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Edit Profile Top Right
+                  // Top-right Edit Profil Button
                   Positioned(
                     top: 10,
                     right: 12,
-                    child: GestureDetector(
+                    child: TactileScale(
                       onTap: () => _openEdit(context),
-                      behavior: HitTestBehavior.opaque,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 11, vertical: 5),
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.55),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white.withOpacity(0.3), width: 0.8),
+                          color: Colors.black.withOpacity(0.52),
+                          borderRadius: BorderRadius.circular(100),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.28),
+                            width: 0.8,
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(CupertinoIcons.pencil, size: 12, color: Colors.white),
+                            const Icon(CupertinoIcons.pencil,
+                                size: 12, color: Colors.white),
                             const SizedBox(width: 4),
                             Text(
                               'Edit Profil',
@@ -395,22 +439,24 @@ class ProfilTab extends StatelessWidget {
           ),
 
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
             child: Column(
               children: [
-                //  Circular avatar (anti-aliased clip)
                 Transform.translate(
                   offset: const Offset(0, -38),
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
                       Container(
-                        width: 86,
-                        height: 86,
+                        width: 84,
+                        height: 84,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color:  AppColors.background,
-                          border: Border.all(color: Colors.white, width: 3.5),
+                          color: AppColors.infoBg,
+                          border: Border.all(
+                            color: AppColors.surface,
+                            width: 3.5,
+                          ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.14),
@@ -419,16 +465,15 @@ class ProfilTab extends StatelessWidget {
                             ),
                           ],
                         ),
-                        clipBehavior: Clip.antiAliasWithSaveLayer,
                         child: ClipOval(
-                          clipBehavior: Clip.antiAliasWithSaveLayer,
-                          child: ApiConstants.resolveStorageUrl(user.avatar).isNotEmpty
+                          child: avatarUrl.isNotEmpty
                               ? Image.network(
-                                  ApiConstants.resolveStorageUrl(user.avatar),
+                                  avatarUrl,
                                   fit: BoxFit.cover,
-                                  width: 86,
-                                  height: 86,
-                                  errorBuilder: (_, __, ___) => _buildFallback(user),
+                                  width: 84,
+                                  height: 84,
+                                  errorBuilder: (_, __, ___) =>
+                                      _buildFallback(user),
                                 )
                               : _buildFallback(user),
                         ),
@@ -441,15 +486,18 @@ class ProfilTab extends StatelessWidget {
                             width: 22,
                             height: 22,
                             decoration: BoxDecoration(
-                              color:  AppColors.success,
+                              color: AppColors.success,
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2.2),
+                              border: Border.all(
+                                color: AppColors.surface,
+                                width: 2.2,
+                              ),
                             ),
                             child: const Center(
                               child: Icon(
-                                Icons.check_rounded,
+                                CupertinoIcons.checkmark_alt,
                                 color: Colors.white,
-                                size: 13,
+                                size: 12,
                               ),
                             ),
                           ),
@@ -459,10 +507,9 @@ class ProfilTab extends StatelessWidget {
                 ),
 
                 Transform.translate(
-                  offset: const Offset(0, -22),
+                  offset: const Offset(0, -24),
                   child: Column(
                     children: [
-                      // Name
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -473,88 +520,79 @@ class ProfilTab extends StatelessWidget {
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
-                                color:  AppColors.primaryDark,
+                                color: AppColors.textMain,
                                 letterSpacing: -0.3,
                               ),
                             ),
                           ),
                           const SizedBox(width: 5),
-                           Icon(
-                            Icons.verified_rounded,
-                            color: AppColors.primaryBlue,
+                          Icon(
+                            CupertinoIcons.checkmark_seal_fill,
+                            color: AppColors.brandTint,
                             size: 17,
                           ),
                         ],
                       ),
-
                       const SizedBox(height: 4),
-
                       Text(
-                        'Siswa Aktif • SMKN 1 Beringin',
+                        'Siswa Aktif • SMK Negeri 1 Beringin',
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color:  AppColors.textMuted,
+                          color: AppColors.textSecondary,
                         ),
                       ),
-
-                      // Website / Portfolio chip (Clickable with Link widget)
                       if (user.website != null && user.website!.isNotEmpty) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         Link(
                           uri: Uri.parse(user.website!.startsWith('http')
                               ? user.website!
                               : 'https://${user.website!}'),
                           target: LinkTarget.blank,
-                          builder: (context, followLink) => MouseRegion(
-                            cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
-                              onTap: () {
-                                if (followLink != null) {
-                                  followLink();
-                                } else {
-                                  _launchWebsite(user.website!);
-                                }
-                              },
-                              behavior: HitTestBehavior.opaque,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color:  AppColors.infoBg,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color:  AppColors.infoBorder),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                     Icon(
-                                      CupertinoIcons.link,
-                                      size: 12,
-                                      color: AppColors.primaryBlue,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Flexible(
-                                      child: Text(
-                                        user.website!,
-                                        style: GoogleFonts.inter(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color:  AppColors.primaryBlue,
-                                          decoration: TextDecoration.underline,
-                                          decorationColor:  AppColors.primaryBlue,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                          builder: (context, followLink) => TactileScale(
+                            onTap: () {
+                              if (followLink != null) {
+                                followLink();
+                              } else {
+                                _launchWebsite(user.website!);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 11, vertical: 5.5),
+                              decoration: BoxDecoration(
+                                color: AppColors.infoBg,
+                                borderRadius: BorderRadius.circular(100),
+                                border: Border.all(color: AppColors.infoBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    CupertinoIcons.link,
+                                    size: 12,
+                                    color: AppColors.brandTint,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      user.website!,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.brandTint,
                                       ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    const SizedBox(width: 4),
-                                     Icon(
-                                      Icons.open_in_new_rounded,
-                                      size: 11,
-                                      color: AppColors.primaryBlue,
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    CupertinoIcons.arrow_up_right,
+                                    size: 11,
+                                    color: AppColors.brandTint,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -571,23 +609,10 @@ class ProfilTab extends StatelessWidget {
     );
   }
 
-  //  2. DAPODIK ACADEMIC IDENTITY CARD (Photo 1 Reference)
-
   Widget _buildDapodikAcademicCard(BuildContext context, UserModel user) {
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color:  AppColors.border, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color:  AppColors.shadow.withOpacity(0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: AppColors.cardDecoration(radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -598,7 +623,7 @@ class ProfilTab extends StatelessWidget {
                   'DATA AKADEMIK & IDENTITAS',
                   style: GoogleFonts.inter(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.textMuted,
                     letterSpacing: 0.6,
                   ),
@@ -607,38 +632,26 @@ class ProfilTab extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'DAPODIK',
-                  style: GoogleFonts.inter(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
+              IosStatusPill(
+                label: 'DAPODIK',
+                icon: CupertinoIcons.building_2_fill,
+                color: AppColors.brandTint,
+                backgroundColor: AppColors.infoBg,
               ),
             ],
           ),
-          const SizedBox(height: 14),
-
-          // 2 Columns: Kelas & Rombel | NISN Nasional (Equal Height)
+          const SizedBox(height: 12),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Column 1: Kelas
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(13),
                     decoration: BoxDecoration(
-                      color:  AppColors.background,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color:  AppColors.border),
+                      color: AppColors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.separator),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -652,7 +665,7 @@ class ProfilTab extends StatelessWidget {
                               style: GoogleFonts.inter(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w700,
-                                color:  AppColors.textMuted,
+                                color: AppColors.textMuted,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -661,7 +674,7 @@ class ProfilTab extends StatelessWidget {
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color:  AppColors.primaryDark,
+                                color: AppColors.textMain,
                               ),
                             ),
                           ],
@@ -674,7 +687,7 @@ class ProfilTab extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
-                            color:  AppColors.primaryBlue,
+                            color: AppColors.brandTint,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -683,17 +696,14 @@ class ProfilTab extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 const SizedBox(width: 10),
-
-                // Column 2: NISN
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(13),
                     decoration: BoxDecoration(
-                      color:  AppColors.background,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color:  AppColors.border),
+                      color: AppColors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.separator),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -717,22 +727,24 @@ class ProfilTab extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                GestureDetector(
-                                  onTap: () => _copyToClipboard(context, user.nisn, 'NISN'),
-                                  behavior: HitTestBehavior.opaque,
+                                TactileScale(
+                                  onTap: () => _copyToClipboard(
+                                      context, user.nisn, 'NISN'),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
                                       color: AppColors.surface,
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: AppColors.border),
+                                      border: Border.all(
+                                          color: AppColors.separator),
                                     ),
                                     child: Text(
                                       'Salin',
                                       style: GoogleFonts.inter(
                                         fontSize: 9.5,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.primaryBlue,
+                                        color: AppColors.brandTint,
                                       ),
                                     ),
                                   ),
@@ -742,10 +754,13 @@ class ProfilTab extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               user.nisn,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color:  AppColors.primaryDark,
+                              style: GoogleFonts.jetBrainsMono(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textMain,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
                               ),
                             ),
                           ],
@@ -756,7 +771,7 @@ class ProfilTab extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w500,
-                            color:  AppColors.textMuted,
+                            color: AppColors.textMuted,
                           ),
                         ),
                       ],
@@ -771,18 +786,16 @@ class ProfilTab extends StatelessWidget {
     );
   }
 
-  //  HELPERS & STYLED WIDGETS
-
   Widget _buildSectionHeader(String title) {
     return Padding(
-      padding: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.only(left: 4),
       child: Text(
         title,
         style: GoogleFonts.inter(
           fontSize: 10.5,
           fontWeight: FontWeight.w800,
-          color:  AppColors.textMuted,
-          letterSpacing: 0.8,
+          color: AppColors.textMuted,
+          letterSpacing: 0.7,
         ),
       ),
     );
@@ -798,36 +811,19 @@ class ProfilTab extends StatelessWidget {
     final hasPhone = user.noHpOrtu != null && user.noHpOrtu!.isNotEmpty;
 
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color:  AppColors.border, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color:  AppColors.shadow.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
+      decoration: AppColors.cardDecoration(radius: 18),
+      padding: const EdgeInsets.all(15),
       child: Column(
         children: [
-          // Row 1: Nama Orang Tua / Wali
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color:  AppColors.successBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child:  Icon(
-                  CupertinoIcons.person_crop_circle_badge_checkmark,
-                  size: 20,
-                  color: AppColors.success,
-                ),
+              IosIconSquircle(
+                icon: CupertinoIcons.person_crop_circle_badge_checkmark,
+                color: AppColors.success,
+                backgroundColor: AppColors.successBg,
+                size: 38,
+                iconSize: 19,
+                radius: 11,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -839,7 +835,7 @@ class ProfilTab extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
-                        color:  AppColors.textMuted,
+                        color: AppColors.textMuted,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -848,7 +844,7 @@ class ProfilTab extends StatelessWidget {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color:  AppColors.primaryDark,
+                        color: AppColors.textMain,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -858,25 +854,24 @@ class ProfilTab extends StatelessWidget {
               ),
             ],
           ),
-
-          const SizedBox(height: 12),
-           Divider(height: 1, indent: 52, color: AppColors.background),
-          const SizedBox(height: 12),
-
-          // Row 2: Nomor WhatsApp Terdaftar
-          InkWell(
-            onTap: hasPhone ? () => _launchWhatsApp(user.noHpOrtu!) : () => _openEdit(context),
-            borderRadius: BorderRadius.circular(12),
+          const SizedBox(height: 11),
+          Divider(height: 1, indent: 50, color: AppColors.separator),
+          const SizedBox(height: 11),
+          TactileScale(
+            pressedScale: 0.985,
+            onTap: hasPhone
+                ? () => _launchWhatsApp(user.noHpOrtu!)
+                : () => _openEdit(context),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
-                    color:  AppColors.successBg,
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.successBg,
+                    borderRadius: BorderRadius.circular(11),
                   ),
-                  child: const WhatsAppBrandIcon(size: 24),
+                  child: const Center(child: WhatsAppBrandIcon(size: 24)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -888,22 +883,23 @@ class ProfilTab extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
-                          color:  AppColors.textMuted,
+                          color: AppColors.textMuted,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         noHpOrtu,
-                        style: GoogleFonts.inter(
-                          fontSize: 13.5,
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: hasPhone ?  AppColors.success :  AppColors.textMuted,
+                          color:
+                              hasPhone ? AppColors.success : AppColors.textMuted,
                         ),
                       ),
                     ],
                   ),
                 ),
-                 Icon(
+                Icon(
                   CupertinoIcons.chevron_right,
                   size: 14,
                   color: AppColors.textMuted,
@@ -911,40 +907,38 @@ class ProfilTab extends StatelessWidget {
               ],
             ),
           ),
-
           const SizedBox(height: 12),
-           Divider(height: 1, color: AppColors.background),
-          const SizedBox(height: 12),
-
-          // Row 3: Tombol Kirim Pesan Uji Coba ke WhatsApp Wali
-          SizedBox(
-            width: double.infinity,
-            child: CupertinoButton(
-              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
-              color:  AppColors.successBg,
-              borderRadius: BorderRadius.circular(14),
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                if (hasPhone) {
-                  _launchWhatsApp(user.noHpOrtu!);
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Silakan lengkapi nomor WhatsApp Orang Tua terlebih dahulu.',
-                        style: GoogleFonts.inter(fontSize: 12, color: Colors.white),
-                      ),
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      backgroundColor: AppColors.primaryDeep,
+          TactileScale(
+            onTap: () {
+              if (hasPhone) {
+                _launchWhatsApp(user.noHpOrtu!);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Silakan lengkapi nomor WhatsApp Orang Tua terlebih dahulu.',
+                      style:
+                          GoogleFonts.inter(fontSize: 12, color: Colors.white),
                     ),
-                  );
-                }
-              },
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    backgroundColor: AppColors.primaryDeep,
+                  ),
+                );
+              }
+            },
+            child: Container(
+              height: 42,
+              decoration: BoxDecoration(
+                color: AppColors.successBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.successBorder),
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const WhatsAppBrandIcon(size: 16),
+                  const WhatsAppBrandIcon(size: 18),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
@@ -953,7 +947,7 @@ class ProfilTab extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.inter(
                         fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.success,
                       ),
                     ),
@@ -969,26 +963,15 @@ class ProfilTab extends StatelessWidget {
 
   Widget _buildGroupedCard(List<Widget> children) {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color:  AppColors.border, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color:  AppColors.shadow.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: AppColors.cardDecoration(radius: 18),
       child: Column(children: children),
     );
   }
 
   Widget _buildTile({
-    Widget? leadingWidget,
-    IconData? icon,
-    Color? iconColor,
+    required IconData icon,
+    required Color iconColor,
+    Color? iconBg,
     required String label,
     required String value,
     Color? valueColor,
@@ -997,31 +980,22 @@ class ProfilTab extends StatelessWidget {
   }) {
     return Column(
       children: [
-        GestureDetector(
-          onTap: onTap != null
-              ? () {
-                  HapticFeedback.lightImpact();
-                  onTap();
-                }
-              : null,
-          behavior: HitTestBehavior.opaque,
+        TactileScale(
+          pressedScale: 0.985,
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                if (leadingWidget != null)
-                  leadingWidget
-                else
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: (iconColor ??  AppColors.primaryBlue).withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(icon ?? Icons.circle, size: 16, color: iconColor ??  AppColors.primaryBlue),
-                  ),
-                const SizedBox(width: 14),
+                IosIconSquircle(
+                  icon: icon,
+                  color: iconColor,
+                  backgroundColor: iconBg,
+                  size: 34,
+                  iconSize: 16,
+                  radius: 10,
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     label,
@@ -1029,8 +1003,8 @@ class ProfilTab extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMain,
                     ),
                   ),
                 ),
@@ -1045,14 +1019,14 @@ class ProfilTab extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
-                            fontSize: 13,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: valueColor ?? AppColors.textMuted,
                           ),
                         ),
                       ),
                       if (onTap != null) ...[
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
                         Icon(
                           CupertinoIcons.chevron_right,
                           size: 13,
@@ -1067,7 +1041,7 @@ class ProfilTab extends StatelessWidget {
           ),
         ),
         if (!isLast)
-           Divider(height: 1, indent: 60, color: AppColors.background),
+          Divider(height: 1, indent: 60, color: AppColors.separator),
       ],
     );
   }
@@ -1075,6 +1049,7 @@ class ProfilTab extends StatelessWidget {
   Widget _buildActionTile({
     required IconData icon,
     required Color iconColor,
+    Color? iconBg,
     required String label,
     required VoidCallback onTap,
     Color? textColor,
@@ -1082,26 +1057,22 @@ class ProfilTab extends StatelessWidget {
   }) {
     return Column(
       children: [
-        GestureDetector(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            onTap();
-          },
-          behavior: HitTestBehavior.opaque,
+        TactileScale(
+          pressedScale: 0.985,
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: iconColor.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, size: 16, color: iconColor),
+                IosIconSquircle(
+                  icon: icon,
+                  color: iconColor,
+                  backgroundColor: iconBg,
+                  size: 34,
+                  iconSize: 16,
+                  radius: 10,
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     label,
@@ -1110,14 +1081,14 @@ class ProfilTab extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: textColor ?? AppColors.primaryDark,
+                      color: textColor ?? AppColors.textMain,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Icon(
                   CupertinoIcons.chevron_right,
-                  size: 14,
+                  size: 13,
                   color: AppColors.textMuted,
                 ),
               ],
@@ -1125,46 +1096,47 @@ class ProfilTab extends StatelessWidget {
           ),
         ),
         if (!isLast)
-           Divider(height: 1, indent: 60, color: AppColors.background),
+          Divider(height: 1, indent: 60, color: AppColors.separator),
       ],
     );
   }
 
   Widget _buildFallback(UserModel user) {
+    final parts = user.nama.trim().split(RegExp(r'\s+'));
+    final initials = parts.length >= 2
+        ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
+        : (user.nama.isNotEmpty ? user.nama[0].toUpperCase() : 'S');
     return Container(
-      color:  AppColors.primaryBlue,
+      color: AppColors.infoBg,
       alignment: Alignment.center,
       child: Text(
-        user.nama.isNotEmpty ? user.nama[0] : 'S',
+        initials,
         style: GoogleFonts.plusJakartaSans(
-          fontSize: 32,
+          fontSize: 28,
           fontWeight: FontWeight.w800,
-          color: Colors.white,
+          color: AppColors.brandTint,
         ),
       ),
     );
   }
 }
 
-//  CURVED WAVE CLIPPER FOR PROFILE HEADER (Reference: Photo 5)
-
 class _ProfileWaveClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
     final path = Path();
-    path.lineTo(0, size.height - 24);
-    // Smooth natural wave dipping and rising
+    path.lineTo(0, size.height - 22);
     path.quadraticBezierTo(
       size.width * 0.25,
       size.height,
       size.width * 0.55,
-      size.height - 14,
+      size.height - 13,
     );
     path.quadraticBezierTo(
       size.width * 0.82,
-      size.height - 28,
+      size.height - 26,
       size.width,
-      size.height - 18,
+      size.height - 16,
     );
     path.lineTo(size.width, 0);
     path.close();
@@ -1174,8 +1146,6 @@ class _ProfileWaveClipper extends CustomClipper<Path> {
   @override
   bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
-
-//  OFFICIAL WHATSAPP BRAND BADGE
 
 class WhatsAppBrandIcon extends StatelessWidget {
   final double size;
@@ -1187,59 +1157,14 @@ class WhatsAppBrandIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color:  AppColors.waGreen,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color:  AppColors.waGreen.withOpacity(0.30),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: AppColors.waGreen,
+        borderRadius: BorderRadius.circular(size * 0.30),
       ),
       child: Center(
-        child: SizedBox(
-          width: size * 0.70,
-          height: size * 0.70,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Chat bubble tail at bottom-left
-              Positioned(
-                bottom: 1.5,
-                left: 1.5,
-                child: Transform.rotate(
-                  angle: -0.65,
-                  child: Container(
-                    width: size * 0.22,
-                    height: size * 0.22,
-                    decoration:  BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(2),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              // Main white round speech bubble
-              Container(
-                width: size * 0.60,
-                height: size * 0.60,
-                decoration:  BoxDecoration(
-                  color: AppColors.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Icon(
-                    Icons.phone_rounded,
-                    size: size * 0.38,
-                    color:  AppColors.waGreen,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        child: Icon(
+          CupertinoIcons.phone_fill,
+          size: size * 0.54,
+          color: Colors.white,
         ),
       ),
     );

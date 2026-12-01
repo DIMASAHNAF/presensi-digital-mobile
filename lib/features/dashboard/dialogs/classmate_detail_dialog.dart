@@ -421,15 +421,7 @@ class ClassmateDetailDialog extends StatelessWidget {
   Widget _buildDefaultBanner() {
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primaryDeep,
-            AppColors.primaryDeep,
-            AppColors.primaryBlue.withOpacity(0.85),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppColors.maroonBannerGradient,
       ),
       child: CustomPaint(
         painter: _BannerDotGridPainter(),
@@ -439,14 +431,14 @@ class ClassmateDetailDialog extends StatelessWidget {
 
   Widget _buildAvatarFallback() {
     return Container(
-      color:  AppColors.primaryBlue,
+      color: AppColors.infoBg,
       alignment: Alignment.center,
       child: Text(
-        classmate.nama.isNotEmpty ? classmate.nama[0].toUpperCase() : 'S',
+        classmate.initials,
         style: GoogleFonts.plusJakartaSans(
-          fontSize: 26,
+          fontSize: 24,
           fontWeight: FontWeight.w800,
-          color: Colors.white,
+          color: AppColors.brandTint,
         ),
       ),
     );

@@ -1,16 +1,16 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/models/kelas_model.dart';
 import '../../core/services/api_service.dart';
-import '../../core/services/school_branding.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/ios_primitives.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../enrollment/enroll_wajah_screen.dart';
 import 'login_screen.dart';
-import '../../core/theme/app_theme.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -120,11 +120,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:  AppColors.background,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 460),
@@ -133,57 +133,80 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            shape: BoxShape.circle,
-                            border: Border.all(color:  AppColors.border),
+                    // Figcraft 04 Top Nav Bar
+                    Row(
+                      children: [
+                        TactileScale(
+                          onTap: () => Navigator.of(context).pop(),
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppColors.separator),
+                            ),
+                            child: Icon(
+                              CupertinoIcons.chevron_back,
+                              size: 18,
+                              color: AppColors.brandTint,
+                            ),
                           ),
-                          child:  Icon(CupertinoIcons.back,
-                              size: 18, color: AppColors.primaryBlue),
                         ),
-                      ),
+                        Expanded(
+                          child: Text(
+                            'Buat Akun · 1/3',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textMain,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 38),
+                      ],
                     ),
+
                     const SizedBox(height: 16),
+
+                    // Figcraft 04 3-Step Linear Stepper
+                    _buildThreeStepHeader(activeStep: 1),
+
+                    const SizedBox(height: 20),
+
                     Text(
-                      'Daftar Akun Siswa',
+                      'Data Diri Siswa',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 24,
+                        fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: Colors.black,
-                        letterSpacing: -0.5,
+                        color: AppColors.textMain,
+                        letterSpacing: -0.4,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${SchoolBranding.name} • Pendaftaran Mandiri',
+                      'Lengkapi identitas sesuai data resmi sekolah.',
                       style: GoogleFonts.inter(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color:  AppColors.textMuted,
+                        fontSize: 13.5,
+                        color: AppColors.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 20),
+
+                    const SizedBox(height: 18),
+
                     if (_errorMessage != null) ...[
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
+                            horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color:  AppColors.dangerBg,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color:  AppColors.danger.withOpacity(0.3),
-                          ),
+                          color: AppColors.dangerBg,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.dangerBorder),
                         ),
                         child: Row(
                           children: [
-                             Icon(
+                            Icon(
                               CupertinoIcons.exclamationmark_circle_fill,
                               color: AppColors.danger,
                               size: 18,
@@ -194,7 +217,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 _errorMessage!,
                                 style: GoogleFonts.inter(
                                   fontSize: 12.5,
-                                  color:  AppColors.danger,
+                                  color: AppColors.danger,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -202,41 +225,58 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                     ],
-                    _buildFieldCard(),
+
+                    _buildFieldCard()
+                        .animate()
+                        .fadeIn(duration: 320.ms, curve: Curves.easeOutCubic),
+
                     const SizedBox(height: 20),
-                    _buildSubmitButton(),
-                    const SizedBox(height: 18),
+
+                    IosPrimaryButton(
+                      label: 'Lanjut Rekam Wajah',
+                      trailingIcon: CupertinoIcons.arrow_right_circle_fill,
+                      onPressed: _proceedToFace,
+                      height: 52,
+                    ),
+
+                    const SizedBox(height: 16),
+
                     Center(
-                      child: GestureDetector(
+                      child: TactileScale(
                         onTap: () {
                           Navigator.of(context).pushReplacement(
                             CupertinoPageRoute(
                                 builder: (_) => const LoginScreen()),
                           );
                         },
-                        child: Text.rich(
-                          TextSpan(
-                            text: 'Sudah punya akun? ',
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              color:  AppColors.textMuted,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: 'Masuk',
-                                style: GoogleFonts.inter(
-                                  fontSize: 13,
-                                  color:  AppColors.primaryBlue,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 6),
+                          child: Text.rich(
+                            TextSpan(
+                              text: 'Sudah punya akun? ',
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                color: AppColors.textSecondary,
                               ),
-                            ],
+                              children: [
+                                TextSpan(
+                                  text: 'Masuk',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    color: AppColors.brandTint,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),
@@ -247,13 +287,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
+  Widget _buildThreeStepHeader({required int activeStep}) {
+    const labels = ['1 · Data Diri', '2 · Kata Sandi', '3 · Rekam Wajah'];
+    return Row(
+      children: List.generate(3, (i) {
+        final stepNum = i + 1;
+        final isActive = stepNum <= activeStep;
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(right: i < 2 ? 8 : 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  labels[i],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                    color:
+                        isActive ? AppColors.brandTint : AppColors.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Container(
+                  height: 3.5,
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? AppColors.primaryBlue
+                        : AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
   Widget _buildFieldCard() {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color:  AppColors.border, width: 0.8),
-      ),
+      decoration: AppColors.cardDecoration(radius: 18),
       child: Column(
         children: [
           _field(
@@ -326,17 +403,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
           _divider(),
           _field(
             controller: _namaOrtuController,
-            hint: 'Nama Orang Tua (opsional)',
+            hint: 'Nama Orang Tua / Wali (opsional)',
             icon: CupertinoIcons.person_2,
-            required: false,
           ),
           _divider(),
           _field(
             controller: _noHpOrtuController,
-            hint: 'No. WhatsApp Orang Tua (opsional)',
+            hint: 'No. WhatsApp Wali Murid (opsional)',
             icon: CupertinoIcons.phone,
             keyboardType: TextInputType.phone,
-            required: false,
           ),
         ],
       ),
@@ -344,7 +419,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _divider() =>
-       Divider(height: 1, indent: 48, color: AppColors.background);
+      Divider(height: 1, indent: 48, color: AppColors.separator);
 
   Widget _field({
     required TextEditingController controller,
@@ -355,7 +430,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     TextInputType? keyboardType,
     List<TextInputFormatter>? inputFormatters,
     String? Function(String?)? validator,
-    bool required = true,
   }) {
     return TextFormField(
       controller: controller,
@@ -363,27 +437,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
       style: GoogleFonts.inter(
-        fontSize: 14.5,
+        fontSize: 14,
         fontWeight: FontWeight.w600,
-        color: Colors.black,
+        color: AppColors.textMain,
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.inter(color:  AppColors.textQuaternary, fontSize: 14),
-        prefixIcon: Icon(icon, color:  AppColors.textMuted, size: 20),
+        hintStyle:
+            GoogleFonts.inter(color: AppColors.textQuaternary, fontSize: 13.5),
+        prefixIcon: Icon(icon, color: AppColors.textMuted, size: 19),
         suffixIcon: onToggleObscure != null
             ? GestureDetector(
                 onTap: onToggleObscure,
+                behavior: HitTestBehavior.opaque,
                 child: Icon(
-                  obscure ? CupertinoIcons.eye : CupertinoIcons.eye_slash,
-                  color:  AppColors.textMuted,
+                  obscure ? CupertinoIcons.eye_slash : CupertinoIcons.eye,
+                  color: AppColors.textMuted,
                   size: 18,
                 ),
               )
             : null,
         border: InputBorder.none,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       ),
       validator: validator,
     );
@@ -394,31 +470,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 16),
         child: Center(
-          child: SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+          child: CupertinoActivityIndicator(radius: 10),
         ),
       );
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       child: DropdownButtonFormField<KelasModel>(
         value: _selectedKelas,
         isExpanded: true,
-        icon:  Icon(CupertinoIcons.chevron_down,
-            size: 16, color: AppColors.textMuted),
-        decoration:  InputDecoration(
-          prefixIcon:
-              Icon(Icons.school_rounded, color: AppColors.textMuted, size: 20),
+        dropdownColor: AppColors.surface,
+        icon: Icon(CupertinoIcons.chevron_down,
+            size: 15, color: AppColors.textMuted),
+        decoration: InputDecoration(
+          prefixIcon: Icon(CupertinoIcons.building_2_fill,
+              color: AppColors.textMuted, size: 19),
           border: InputBorder.none,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         ),
         hint: Text(
           'Pilih Kelas',
-          style: GoogleFonts.inter(color:  AppColors.textQuaternary, fontSize: 14),
+          style: GoogleFonts.inter(
+              color: AppColors.textQuaternary, fontSize: 13.5),
         ),
         items: _kelasList
             .map((k) => DropdownMenuItem<KelasModel>(
@@ -428,57 +502,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Colors.black,
+                      color: AppColors.textMain,
                     ),
                   ),
                 ))
             .toList(),
         onChanged: (k) => setState(() => _selectedKelas = k),
-        validator: (_) => _selectedKelas == null ? 'Kelas wajib dipilih.' : null,
+        validator: (_) =>
+            _selectedKelas == null ? 'Kelas wajib dipilih.' : null,
       ),
     );
-  }
-
-  Widget _buildSubmitButton() {
-    return GestureDetector(
-      onTap: _proceedToFace,
-      child: Container(
-        height: 54,
-        decoration: BoxDecoration(
-          gradient:  LinearGradient(
-            colors: [AppColors.primaryBlue, AppColors.primaryIndigo],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color:  AppColors.primaryBlue.withOpacity(0.35),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Center(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Lanjut Rekam Wajah',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  letterSpacing: -0.2,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(CupertinoIcons.arrow_right_circle_fill,
-                  color: Colors.white, size: 18),
-            ],
-          ),
-        ),
-      ),
-    ).animate(delay: 300.ms).fadeIn(duration: 400.ms);
   }
 }
