@@ -424,7 +424,21 @@ class _EnrollWajahScreenState extends State<EnrollWajahScreen>
   Future<String> _compressPhoto(Uint8List bytes, String rawB64) async {
     try {
       if (kIsWeb) {
-        return await WebFaceDetector.compressImage(rawB64, maxDim: 360, quality: 0.65);
+        final bool isBackCamera =
+            (_cameraController?.description.lensDirection ??
+                ((_cameras != null &&
+                        _cameras!.isNotEmpty &&
+                        _selectedCameraIdx >= 0 &&
+                        _selectedCameraIdx < _cameras!.length)
+                    ? _cameras![_selectedCameraIdx].lensDirection
+                    : CameraLensDirection.front)) ==
+            CameraLensDirection.back;
+        return await WebFaceDetector.compressImage(
+          rawB64,
+          maxDim: 360,
+          quality: 0.65,
+          flipHorizontal: !isBackCamera,
+        );
       } else {
         final decoded = img.decodeImage(bytes);
         if (decoded != null) {

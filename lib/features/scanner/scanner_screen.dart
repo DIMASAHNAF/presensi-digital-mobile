@@ -18,6 +18,7 @@ import '../../core/services/api_service.dart';
 import '../../core/services/telemetry_service.dart';
 import '../../core/services/location_service.dart';
 import '../../core/services/scan_queue_service.dart';
+import '../../core/services/web_face_detector.dart';
 import '../../core/widgets/ios_primitives.dart';
 import 'package:image/image.dart' as img;
 
@@ -516,7 +517,26 @@ class _ScannerScreenState extends State<ScannerScreen>
       // 1. Capture picture from camera preview
       final xFile = await _cameraController!.takePicture();
       final bytes = await xFile.readAsBytes();
-      final base64Image = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      String base64Image = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      if (kIsWeb) {
+        final bool isBackCamera =
+            (_cameraController?.description.lensDirection ??
+                ((_cameras != null &&
+                        _cameras!.isNotEmpty &&
+                        _selectedCameraIdx >= 0 &&
+                        _selectedCameraIdx < _cameras!.length)
+                    ? _cameras![_selectedCameraIdx].lensDirection
+                    : CameraLensDirection.front)) ==
+            CameraLensDirection.back;
+        if (!isBackCamera) {
+          base64Image = await WebFaceDetector.compressImage(
+            base64Image,
+            maxDim: 960,
+            quality: 0.86,
+            flipHorizontal: true,
+          );
+        }
+      }
 
       // 2. Read GPS coordinates (support verified school WiFi fallback when indoor GPS is null)
       Position? pos;

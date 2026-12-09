@@ -8,8 +8,7 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="description" content="Portal Presensi Siswa SMK Negeri 1 Beringin Berbasis Biometrik Wajah dan Geofencing">
-  <meta name="theme-color" content="#F4F6F9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F4F6F9">
 
   <!-- Cache control for index HTML -->
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -65,17 +64,6 @@
       --border: rgba(15, 23, 42, 0.08);
       --skel-base: #E2E8F0;
       --skel-shine: #F8FAFC;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #000000;
-        --bg-outer: #0A0A0C;
-        --surface: #1C1C1E;
-        --border: #2C2C2E;
-        --skel-base: #2C2C2E;
-        --skel-shine: #3A3A3C;
-      }
     }
 
     * {
@@ -305,7 +293,7 @@
       return null;
     }
 
-    window.compressImageB64 = async function (b64, maxDim, quality) {
+    window.compressImageB64 = async function (b64, maxDim, quality, flipHorizontal) {
       return new Promise(function (resolve) {
         try {
           var img = new Image();
@@ -327,6 +315,10 @@
             canvas.width = w;
             canvas.height = h;
             var ctx = canvas.getContext('2d');
+            if (flipHorizontal) {
+              ctx.translate(w, 0);
+              ctx.scale(-1, 1);
+            }
             ctx.drawImage(img, 0, 0, w, h);
             resolve(canvas.toDataURL('image/jpeg', quality || 0.75));
           };

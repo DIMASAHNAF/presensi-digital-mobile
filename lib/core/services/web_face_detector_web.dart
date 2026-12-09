@@ -81,6 +81,7 @@ class WebFaceDetector {
     String b64, {
     int maxDim = 480,
     double quality = 0.75,
+    bool flipHorizontal = false,
   }) async {
     try {
       if (web.window.has('compressImageB64')) {
@@ -89,6 +90,7 @@ class WebFaceDetector {
           b64.toJS,
           maxDim.toJS,
           quality.toJS,
+          flipHorizontal.toJS,
         );
         final JSAny? res = await compressPromise.toDart;
         if (res != null) {
