@@ -1,14 +1,18 @@
 import 'dart:io';
-import 'package:flutter/cupertino.dart';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../../core/constants/api_constants.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/models/user_model.dart';
 import '../../../core/services/api_service.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ios_primitives.dart';
 
 class EditProfileDialog extends StatefulWidget {
   final UserModel user;
@@ -177,7 +181,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Edit Profile',
+                  'Edit Profil Siswa',
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -193,7 +197,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                       color: AppColors.background,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child:  Icon(CupertinoIcons.xmark,
+                    child: Icon(LucideIcons.x,
                         size: 16, color: AppColors.textMuted),
                   ),
                 ),
@@ -239,8 +243,8 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                               children: [
                                 Icon(
                                   _isAlertError
-                                      ? CupertinoIcons.exclamationmark_circle_fill
-                                      : CupertinoIcons.checkmark_circle_fill,
+                                      ? LucideIcons.circleAlert
+                                      : LucideIcons.circleCheck,
                                   size: 16,
                                   color: _isAlertError
                                       ? AppColors.danger
@@ -304,10 +308,10 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                         _buildEditableField(
                           label: 'Username',
                           controller: _usernameController,
-                          prefix:  Icon(CupertinoIcons.at,
-                              size: 18, color: AppColors.textMuted),
-                          suffix:  Icon(CupertinoIcons.checkmark_seal_fill,
-                              size: 18, color: AppColors.success),
+                          prefix: Icon(LucideIcons.atSign,
+                              size: 17, color: AppColors.textMuted),
+                          suffix: Icon(LucideIcons.badgeCheck,
+                              size: 17, color: AppColors.success),
                         ),
                         const SizedBox(height: 14),
 
@@ -340,19 +344,22 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
             child: Row(
               children: [
                 Expanded(
+                  flex: 2,
                   child: OutlinedButton(
                     onPressed:
                         _isSaving ? null : () => Navigator.of(context).pop(),
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side:  BorderSide(
-                          color: AppColors.borderLight, width: 1),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 12),
+                      side: BorderSide(color: AppColors.borderLight, width: 1),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                     child: Text(
                       'Batal',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -361,13 +368,16 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
+                  flex: 3,
                   child: ElevatedButton(
                     onPressed: _isSaving ? null : _handleSave,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryBlue,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -384,6 +394,8 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                           )
                         : Text(
                             'Simpan Perubahan',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.inter(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -405,32 +417,31 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     return Container(
       height: 120,
       width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primaryDeep,
-            AppColors.primaryDeep,
-            AppColors.primaryBlue.withOpacity(0.85),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
+      color: AppColors.isDark
+          ? const Color(0xFF1F222A)
+          : const Color(0xFFE9EEF6),
       child: Stack(
         fit: StackFit.expand,
         children: [
           if (!_removeBanner && _newBannerFile != null)
             (kIsWeb
-                ? Image.network(_newBannerFile!.path, fit: BoxFit.cover)
+                ? Image.network(
+                    _newBannerFile!.path,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  )
                 : Image.file(File(_newBannerFile!.path), fit: BoxFit.cover))
           else if (!_removeBanner && existingBannerUrl.isNotEmpty)
-            Image.network(
-              existingBannerUrl,
+            CachedNetworkImage(
+              imageUrl: existingBannerUrl,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              memCacheWidth: 960,
+              fadeInDuration: const Duration(milliseconds: 180),
+              placeholder: (_, __) => const SizedBox.shrink(),
+              errorWidget: (_, __, ___) => const SizedBox.shrink(),
             ),
 
-          Container(color: Colors.black.withOpacity(0.35)),
+          Container(color: Colors.black.withOpacity(0.28)),
 
           Center(
             child: Row(
@@ -445,7 +456,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                       color: Colors.black.withOpacity(0.55),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(CupertinoIcons.camera_fill,
+                    child: const Icon(LucideIcons.camera,
                         size: 18, color: Colors.white),
                   ),
                 ),
@@ -467,7 +478,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                         color: Colors.black.withOpacity(0.55),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(CupertinoIcons.xmark,
+                      child: const Icon(LucideIcons.x,
                           size: 18, color: Colors.white),
                     ),
                   ),
@@ -481,6 +492,9 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
   }
 
   Widget _buildAvatarSection() {
+    final existingAvatarUrl = ApiConstants.resolveStorageUrl(widget.user.avatar);
+    final hasNewAvatar = !_removeAvatar && _newAvatarFile != null;
+
     return Transform.translate(
       offset: const Offset(0, -36),
       child: Padding(
@@ -492,81 +506,107 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
             Stack(
               alignment: Alignment.center,
               children: [
-                Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 3.5),
-                    color: AppColors.background,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Builder(
-                    builder: (_) {
-                      final existingAvatarUrl =
-                          ApiConstants.resolveStorageUrl(widget.user.avatar);
-                      if (!_removeAvatar && _newAvatarFile != null) {
-                        return kIsWeb
-                            ? Image.network(_newAvatarFile!.path,
-                                fit: BoxFit.cover)
-                            : Image.file(File(_newAvatarFile!.path),
-                                fit: BoxFit.cover);
-                      }
-                      if (!_removeAvatar && existingAvatarUrl.isNotEmpty) {
-                        return Image.network(
-                          existingAvatarUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Icon(
-                            CupertinoIcons.person_fill,
-                            size: 40,
-                            color: AppColors.primaryBlue,
+                if (hasNewAvatar)
+                  Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.surface, width: 3.0),
+                      color: AppColors.infoBg,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: kIsWeb
+                        ? Image.network(
+                            _newAvatarFile!.path,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Center(
+                              child: Icon(
+                                LucideIcons.user,
+                                size: 32,
+                                color: AppColors.brandTint,
+                              ),
+                            ),
+                          )
+                        : Image.file(
+                            File(_newAvatarFile!.path),
+                            fit: BoxFit.cover,
                           ),
-                        );
-                      }
-                      return Icon(
-                        CupertinoIcons.person_fill,
-                        size: 40,
-                        color: AppColors.primaryBlue,
-                      );
-                    },
+                  )
+                else
+                  StudentAvatar(
+                    imageUrl: _removeAvatar ? '' : existingAvatarUrl,
+                    name: widget.user.name,
+                    size: 84,
+                    fontSize: 24,
+                    ringColor: AppColors.surface,
+                    ringWidth: 3.0,
                   ),
-                ),
                 Positioned(
                   bottom: 0,
                   right: 0,
                   child: GestureDetector(
                     onTap: _pickAvatar,
                     child: Container(
-                      width: 26,
-                      height: 26,
-                      decoration:  BoxDecoration(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
                         color: AppColors.primaryBlue,
                         shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.surface,
+                          width: 2,
+                        ),
                       ),
-                      child: const Icon(CupertinoIcons.camera_fill,
+                      child: const Icon(LucideIcons.camera,
                           size: 13, color: Colors.white),
                     ),
                   ),
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                'Maks 2MB',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textMuted,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!_removeAvatar &&
+                    (_newAvatarFile != null ||
+                        existingAvatarUrl.isNotEmpty)) ...[
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _newAvatarFile = null;
+                        _removeAvatar = true;
+                      });
+                    },
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      'Hapus Foto',
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.danger,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    'Maks 2MB',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
@@ -583,42 +623,52 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
-            if (helper != null)
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.warningBg,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.warningBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                     Icon(CupertinoIcons.lock_fill,
-                        size: 10, color: AppColors.warning),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Data Resmi Terkunci',
-                      style: GoogleFonts.inter(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.warning,
+            if (helper != null) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.warningBg,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppColors.warningBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.lock, size: 10, color: AppColors.warning),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'Data Resmi Terkunci',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.warning,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
+            ],
           ],
         ),
         const SizedBox(height: 6),
@@ -743,7 +793,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                   style: GoogleFonts.inter(
                       fontSize: 13, color: AppColors.textMain),
                   decoration: const InputDecoration(
-                    hintText: 'dimas.tiksmkn1beringin.my.id',
+                    hintText: 'portofolio-kamu.id',
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(
                         horizontal: 12, vertical: 12),
@@ -770,16 +820,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         children: [
           Row(
             children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration:  BoxDecoration(
-                  color: AppColors.waGreen,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(CupertinoIcons.phone_fill,
-                    color: Colors.white, size: 16),
-              ),
+              const WhatsAppBrandIcon(size: 30),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -870,22 +911,30 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Biografi',
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
+            Expanded(
+              child: Text(
+                'Biografi',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             ValueListenableBuilder<TextEditingValue>(
               valueListenable: _bioController,
-              builder: (_, val, __) => Text(
-                '${180 - val.text.length} karakter tersisa',
-                style: GoogleFonts.inter(
-                    fontSize: 10, color: AppColors.textQuaternary),
+              builder: (_, val, __) => Flexible(
+                child: Text(
+                  '${180 - val.text.length} karakter tersisa',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                      fontSize: 10, color: AppColors.textQuaternary),
+                ),
               ),
             ),
           ],

@@ -1,19 +1,20 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../core/models/session_model.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_theme.dart';
 
 enum _MapLayerStyle { street, satellite }
 
-/// Interactive real-tile campus geofence map (FlutterMap + CartoDB Voyager/Dark + Esri Satellite)
-/// with offline campus backdrop, live student GPS marker & accuracy halo, exact polygon/radius zone,
-/// and tap-to-expand fullscreen inspection modal.
+/// Interactive real-tile campus geofence map (FlutterMap + Google Maps Street/Hybrid)
+/// with offline campus backdrop, bouncing live student GPS pin & accuracy halo,
+/// SMKN 1 Beringin crest marker, exact polygon/radius zone, and fullscreen inspection modal.
 class CampusMapWidget extends StatefulWidget {
   final GeofenceConfig? geofencing;
   final GeofenceResult? geofenceResult;
@@ -39,14 +40,18 @@ class CampusMapWidget extends StatefulWidget {
 }
 
 class _CampusMapWidgetState extends State<CampusMapWidget>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final MapController _mapController = MapController();
   late AnimationController _pulseController;
+  late AnimationController _bounceController;
   _MapLayerStyle _layerStyle = _MapLayerStyle.street;
   bool _mapReady = false;
   LatLng? _lastFittedStudentPos;
 
-  static const LatLng _fallbackSchoolCenter = LatLng(3.5864674, 98.8810585);
+  static const LatLng _fallbackSchoolCenter = LatLng(
+    ApiConstants.defaultSchoolLat,
+    ApiConstants.defaultSchoolLng,
+  );
   static const String _userAgent = 'id.sch.smknegeri1beringin.presensi';
 
   bool get _isWidgetTest =>
@@ -59,11 +64,16 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     )..repeat();
+    _bounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    )..repeat(reverse: true);
   }
 
   @override
   void dispose() {
     _pulseController.dispose();
+    _bounceController.dispose();
     _mapController.dispose();
     super.dispose();
   }
@@ -150,12 +160,12 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
           CameraFit.bounds(
             bounds: bounds,
             padding: const EdgeInsets.fromLTRB(32, 46, 32, 42),
-            maxZoom: 17.6,
+            maxZoom: 17.8,
             minZoom: 14.2,
           ),
         );
       } else {
-        _mapController.move(center, 17.0);
+        _mapController.move(center, 17.2);
       }
     } catch (_) {}
   }
@@ -210,7 +220,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Instant offline/loading campus backdrop so container is never blank grey
+            // Instant offline/loading real SMKN 1 Beringin map backdrop
             Image.asset(
               'assets/images/map_campus_v2.png',
               fit: BoxFit.cover,
@@ -220,17 +230,16 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
               ),
             ),
             if (AppColors.isDark && _layerStyle == _MapLayerStyle.street)
-              Container(color: Colors.black.withOpacity(0.45)),
+              Container(color: Colors.black.withOpacity(0.18)),
 
-            // Real interactive FlutterMap layer (compact mode locks scroll gesture so
-            // vertical scrolling on Beranda stays silky; tapping opens fullscreen map)
+            // Real interactive FlutterMap layer (Google Maps SMKN 1 Beringin)
             FlutterMap(
               mapController: _mapController,
               options: MapOptions(
                 initialCenter: schoolCenter,
-                initialZoom: 17.0,
+                initialZoom: 17.2,
                 minZoom: 13.0,
-                maxZoom: 19.0,
+                maxZoom: 20.0,
                 backgroundColor: Colors.transparent,
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.none,
@@ -253,7 +262,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
                     polygons: [
                       Polygon(
                         points: polygonPts,
-                        color: zoneColor.withOpacity(0.20),
+                        color: zoneColor.withOpacity(0.18),
                         borderColor: zoneColor,
                         borderStrokeWidth: 2.2,
                       ),
@@ -266,7 +275,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
                         point: schoolPin,
                         radius: geoCfg?.radiusMeters ?? 120.0,
                         useRadiusInMeter: true,
-                        color: zoneColor.withOpacity(0.18),
+                        color: zoneColor.withOpacity(0.16),
                         borderColor: zoneColor,
                         borderStrokeWidth: 2.0,
                       ),
@@ -294,13 +303,14 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
                     ],
                   ),
 
-                // School beacon + live student dot markers
+                // School crest beacon + bouncing live student GPS pin
                 MarkerLayer(
                   markers: [
                     Marker(
                       point: schoolPin,
-                      width: 64,
-                      height: 64,
+                      width: 66,
+                      height: 66,
+                      alignment: Alignment.topCenter,
                       child: _SchoolBeaconMarker(
                         pulseController: _pulseController,
                         compact: true,
@@ -309,10 +319,12 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
                     if (pos != null)
                       Marker(
                         point: LatLng(pos.latitude, pos.longitude),
-                        width: 38,
-                        height: 38,
+                        width: 48,
+                        height: 56,
+                        alignment: Alignment.topCenter,
                         child: _StudentLiveMarker(
                           pulseController: _pulseController,
+                          bounceController: _bounceController,
                           isInside: geo!.isInside,
                         ),
                       ),
@@ -321,7 +333,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
               ],
             ),
 
-            // Subtle top & bottom gradient scrims for legible floating pills over satellite tiles
+            // Subtle top & bottom gradient scrims for legible floating pills
             IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -330,17 +342,17 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
                     end: Alignment.bottomCenter,
                     stops: const [0.0, 0.28, 0.72, 1.0],
                     colors: [
-                      Colors.black.withOpacity(0.22),
+                      Colors.black.withOpacity(0.20),
                       Colors.transparent,
                       Colors.transparent,
-                      Colors.black.withOpacity(0.26),
+                      Colors.black.withOpacity(0.24),
                     ],
                   ),
                 ),
               ),
             ),
 
-            // Top-center live geofence/WiFi/GPS pill (tappable)
+            // Top-left live geofence/WiFi/GPS pill (tappable)
             Positioned(
               top: 10,
               left: 10,
@@ -370,8 +382,8 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
                         ? 'Mode Peta'
                         : 'Mode Satelit',
                     icon: _layerStyle == _MapLayerStyle.satellite
-                        ? CupertinoIcons.map_fill
-                        : CupertinoIcons.layers_alt_fill,
+                        ? LucideIcons.map
+                        : LucideIcons.layers,
                     iconColor: _layerStyle == _MapLayerStyle.satellite
                         ? AppColors.primaryBlue
                         : AppColors.textSecondary,
@@ -387,7 +399,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
                   const SizedBox(width: 6),
                   _MapCircleButton(
                     tooltip: 'Perbesar Peta',
-                    icon: CupertinoIcons.arrow_up_left_arrow_down_right,
+                    icon: LucideIcons.maximize2,
                     iconColor: AppColors.textSecondary,
                     onTap: _openFullscreenMap,
                   ),
@@ -395,7 +407,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
               ),
             ),
 
-            // Bottom-left school zone summary badge (zero OSM/© strings)
+            // Bottom-left school zone summary badge
             Positioned(
               bottom: 10,
               left: 10,
@@ -409,15 +421,15 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.66),
+                      color: Colors.black.withOpacity(0.70),
                       borderRadius: BorderRadius.circular(100),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          CupertinoIcons.shield_fill,
-                          size: 11,
+                          LucideIcons.shieldCheck,
+                          size: 12,
                           color: zoneColor,
                         ),
                         const SizedBox(width: 5),
@@ -439,10 +451,10 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
                           const SizedBox(width: 6),
                           Text(
                             '±${pos.accuracy.round()}m',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.jetBrainsMono(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white.withOpacity(0.82),
+                              color: Colors.white.withOpacity(0.85),
                             ),
                           ),
                         ],
@@ -486,7 +498,7 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
                               ),
                             )
                           : Icon(
-                              CupertinoIcons.location_fill,
+                              LucideIcons.locateFixed,
                               size: 16,
                               color: AppColors.primaryBlue,
                             ),
@@ -504,24 +516,21 @@ class _CampusMapWidgetState extends State<CampusMapWidget>
     if (style == _MapLayerStyle.satellite) {
       return TileLayer(
         urlTemplate:
-            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+        subdomains: const ['0', '1', '2', '3'],
         userAgentPackageName: _userAgent,
-        maxNativeZoom: 18,
-        maxZoom: 19,
+        maxNativeZoom: 20,
+        maxZoom: 20,
         keepBuffer: 2,
         errorTileCallback: (_, __, ___) {},
       );
     }
-    final isDark = AppColors.isDark;
     return TileLayer(
-      urlTemplate: isDark
-          ? 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png'
-          : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-      subdomains: const ['a', 'b', 'c', 'd'],
-      retinaMode: true,
+      urlTemplate: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+      subdomains: const ['0', '1', '2', '3'],
       userAgentPackageName: _userAgent,
-      maxNativeZoom: 19,
-      maxZoom: 19,
+      maxNativeZoom: 20,
+      maxZoom: 20,
       keepBuffer: 2,
       errorTileCallback: (_, __, ___) {},
     );
@@ -554,14 +563,18 @@ class _CampusMapFullscreenSheet extends StatefulWidget {
 }
 
 class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final MapController _mapController = MapController();
   late AnimationController _pulseController;
+  late AnimationController _bounceController;
   late _MapLayerStyle _style;
   bool _mapReady = false;
   bool _isRefreshing = false;
 
-  static const LatLng _fallbackCenter = LatLng(3.5864674, 98.8810585);
+  static const LatLng _fallbackCenter = LatLng(
+    ApiConstants.defaultSchoolLat,
+    ApiConstants.defaultSchoolLng,
+  );
 
   bool get _isWidgetTest =>
       WidgetsBinding.instance.runtimeType.toString().contains('Test');
@@ -574,11 +587,16 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     )..repeat();
+    _bounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    )..repeat(reverse: true);
   }
 
   @override
   void dispose() {
     _pulseController.dispose();
+    _bounceController.dispose();
     _mapController.dispose();
     super.dispose();
   }
@@ -606,11 +624,11 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
           CameraFit.bounds(
             bounds: LatLngBounds.fromPoints(poly),
             padding: const EdgeInsets.all(54),
-            maxZoom: 18.0,
+            maxZoom: 18.2,
           ),
         );
       } else {
-        _mapController.move(_schoolPin(), 17.2);
+        _mapController.move(_schoolPin(), 17.5);
       }
     } catch (_) {}
   }
@@ -623,7 +641,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
       return;
     }
     try {
-      _mapController.move(LatLng(pos.latitude, pos.longitude), 18.0);
+      _mapController.move(LatLng(pos.latitude, pos.longitude), 18.2);
     } catch (_) {}
   }
 
@@ -631,7 +649,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
     if (!_mapReady) return;
     try {
       final cam = _mapController.camera;
-      _mapController.move(cam.center, (cam.zoom + delta).clamp(13.0, 19.0));
+      _mapController.move(cam.center, (cam.zoom + delta).clamp(13.0, 20.0));
     } catch (_) {}
   }
 
@@ -678,14 +696,13 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          // Full interactive map
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
               initialCenter: _schoolPin(),
-              initialZoom: 17.2,
+              initialZoom: 17.5,
               minZoom: 13.0,
-              maxZoom: 19.0,
+              maxZoom: 20.0,
               backgroundColor: AppColors.background,
               interactionOptions: const InteractionOptions(
                 flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
@@ -702,7 +719,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                   polygons: [
                     Polygon(
                       points: polygonPts,
-                      color: zoneColor.withOpacity(0.20),
+                      color: zoneColor.withOpacity(0.18),
                       borderColor: zoneColor,
                       borderStrokeWidth: 2.5,
                     ),
@@ -715,7 +732,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                       point: _schoolPin(),
                       radius: geoCfg?.radiusMeters ?? 120.0,
                       useRadiusInMeter: true,
-                      color: zoneColor.withOpacity(0.18),
+                      color: zoneColor.withOpacity(0.16),
                       borderColor: zoneColor,
                       borderStrokeWidth: 2.2,
                     ),
@@ -744,8 +761,9 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                 markers: [
                   Marker(
                     point: _schoolPin(),
-                    width: 72,
-                    height: 72,
+                    width: 74,
+                    height: 74,
+                    alignment: Alignment.topCenter,
                     child: _SchoolBeaconMarker(
                       pulseController: _pulseController,
                       compact: false,
@@ -754,10 +772,12 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                   if (pos != null)
                     Marker(
                       point: LatLng(pos.latitude, pos.longitude),
-                      width: 42,
-                      height: 42,
+                      width: 52,
+                      height: 62,
+                      alignment: Alignment.topCenter,
                       child: _StudentLiveMarker(
                         pulseController: _pulseController,
+                        bounceController: _bounceController,
                         isInside: geo!.isInside,
                       ),
                     ),
@@ -783,7 +803,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                 _MapCircleButton(
                   size: 36,
                   tooltip: 'Tutup Peta',
-                  icon: CupertinoIcons.xmark,
+                  icon: LucideIcons.x,
                   iconColor: AppColors.textMain,
                   onTap: () => Navigator.of(context).pop(),
                 ),
@@ -803,8 +823,8 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                       ? 'Mode Peta'
                       : 'Mode Satelit',
                   icon: _style == _MapLayerStyle.satellite
-                      ? CupertinoIcons.map_fill
-                      : CupertinoIcons.layers_alt_fill,
+                      ? LucideIcons.map
+                      : LucideIcons.layers,
                   iconColor: _style == _MapLayerStyle.satellite
                       ? AppColors.primaryBlue
                       : AppColors.textSecondary,
@@ -821,7 +841,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                 _MapCircleButton(
                   size: 38,
                   tooltip: 'Fokus Lokasi Saya',
-                  icon: CupertinoIcons.location_fill,
+                  icon: LucideIcons.locateFixed,
                   iconColor: AppColors.primaryBlue,
                   onTap: () {
                     HapticFeedback.lightImpact();
@@ -832,7 +852,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                 _MapCircleButton(
                   size: 38,
                   tooltip: 'Fokus Area Sekolah',
-                  icon: Icons.school_rounded,
+                  icon: LucideIcons.school,
                   iconColor: AppColors.primaryIndigo,
                   onTap: () {
                     HapticFeedback.lightImpact();
@@ -843,7 +863,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                 _MapCircleButton(
                   size: 36,
                   tooltip: 'Perbesar',
-                  icon: CupertinoIcons.plus,
+                  icon: LucideIcons.plus,
                   iconColor: AppColors.textMain,
                   onTap: () => _zoomBy(1.0),
                 ),
@@ -851,7 +871,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                 _MapCircleButton(
                   size: 36,
                   tooltip: 'Perkecil',
-                  icon: CupertinoIcons.minus,
+                  icon: LucideIcons.minus,
                   iconColor: AppColors.textMain,
                   onTap: () => _zoomBy(-1.0),
                 ),
@@ -926,7 +946,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                           ),
                           child: Text(
                             'GPS ±${pos.accuracy.round()}m',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.jetBrainsMono(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: pos.accuracy <= 30
@@ -984,11 +1004,16 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                       if (widget.onRefreshLocation != null)
                         Expanded(
                           child: SizedBox(
-                            height: 40,
-                            child: CupertinoButton(
-                              padding: EdgeInsets.zero,
-                              color: AppColors.primaryBlue,
-                              borderRadius: BorderRadius.circular(12),
+                            height: 42,
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryBlue,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
                               onPressed: _isRefreshing
                                   ? null
                                   : () async {
@@ -1000,11 +1025,8 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                                         setState(() => _isRefreshing = false);
                                       }
                                     },
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  if (_isRefreshing)
-                                    const SizedBox(
+                              icon: _isRefreshing
+                                  ? const SizedBox(
                                       width: 14,
                                       height: 14,
                                       child: CircularProgressIndicator(
@@ -1012,22 +1034,13 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                                         color: Colors.white,
                                       ),
                                     )
-                                  else
-                                    const Icon(
-                                      CupertinoIcons.refresh,
-                                      size: 15,
-                                      color: Colors.white,
-                                    ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Perbarui GPS',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
+                                  : const Icon(LucideIcons.refreshCw, size: 15),
+                              label: Text(
+                                'Perbarui GPS',
+                                style: GoogleFonts.inter(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),
@@ -1037,7 +1050,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                         const SizedBox(width: 8),
                       if (widget.onOpenGoogleMaps != null)
                         SizedBox(
-                          height: 40,
+                          height: 42,
                           child: OutlinedButton.icon(
                             onPressed: widget.onOpenGoogleMaps,
                             style: OutlinedButton.styleFrom(
@@ -1049,8 +1062,7 @@ class _CampusMapFullscreenSheetState extends State<_CampusMapFullscreenSheet>
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 12),
                             ),
-                            icon: const Icon(CupertinoIcons.map_pin_ellipse,
-                                size: 15),
+                            icon: const Icon(LucideIcons.externalLink, size: 15),
                             label: Text(
                               'Google Maps',
                               style: GoogleFonts.inter(
@@ -1103,8 +1115,8 @@ class _TelemetryChip extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              fontSize: 11.5,
+            style: GoogleFonts.jetBrainsMono(
+              fontSize: 11,
               fontWeight: FontWeight.w700,
               color: AppColors.textMain,
             ),
@@ -1158,6 +1170,7 @@ class _MapCircleButton extends StatelessWidget {
   }
 }
 
+/// Real SMKN 1 Beringin Crest Beacon with blue sonar pulse & subtle ground pointer.
 class _SchoolBeaconMarker extends StatelessWidget {
   final AnimationController pulseController;
   final bool compact;
@@ -1169,111 +1182,224 @@ class _SchoolBeaconMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double core = compact ? 28 : 34;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        AnimatedBuilder(
-          animation: pulseController,
-          builder: (_, __) {
-            final p = pulseController.value;
-            final scale = 0.6 + (p * 1.15);
-            final opacity = (1.0 - p).clamp(0.0, 1.0) * 0.30;
-            return Transform.scale(
-              scale: scale,
-              child: Container(
-                width: core + 10,
-                height: core + 10,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primaryBlue.withOpacity(opacity),
-                  border: Border.all(
-                    color: AppColors.primaryBlue.withOpacity(opacity * 1.5),
-                    width: 1.2,
+    final double core = compact ? 34 : 40;
+    return RepaintBoundary(
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          // Pulse sonar anchored at the bottom pin point
+          Positioned(
+            bottom: 0,
+            child: AnimatedBuilder(
+              animation: pulseController,
+              builder: (_, __) {
+                final p = pulseController.value;
+                final scale = 0.55 + (p * 1.15);
+                final opacity = (1.0 - p).clamp(0.0, 1.0) * 0.34;
+                return Transform.scale(
+                  scale: scale,
+                  child: Container(
+                    width: core + 4,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: AppColors.primaryBlue.withOpacity(opacity),
+                      border: Border.all(
+                        color: AppColors.primaryBlue.withOpacity(opacity * 1.5),
+                        width: 1.2,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Positioned(
+            bottom: 6,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: core,
+                  height: core,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.primaryBlue,
+                      width: 2.0,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.24),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => Icon(
+                        LucideIcons.school,
+                        size: compact ? 15 : 18,
+                        color: AppColors.primaryBlue,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
-        ),
-        Container(
-          width: core,
-          height: core,
-          decoration: BoxDecoration(
-            color: AppColors.primaryBlue,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2.2),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.22),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
+                CustomPaint(
+                  size: const Size(10, 6),
+                  painter: _PinTipPainter(color: AppColors.primaryBlue),
+                ),
+              ],
+            ),
           ),
-          child: Icon(
-            Icons.school_rounded,
-            size: compact ? 13 : 16,
-            color: Colors.white,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
+/// Bouncing 3D teardrop GPS pin for live student location with dynamic ground shadow.
 class _StudentLiveMarker extends StatelessWidget {
   final AnimationController pulseController;
+  final AnimationController bounceController;
   final bool isInside;
 
   const _StudentLiveMarker({
     required this.pulseController,
+    required this.bounceController,
     required this.isInside,
   });
 
   @override
   Widget build(BuildContext context) {
-    final dotColor = isInside ? AppColors.success : AppColors.warning;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        AnimatedBuilder(
-          animation: pulseController,
-          builder: (_, __) {
-            final p = pulseController.value;
-            final scale = 0.7 + (p * 1.2);
-            final opacity = (1.0 - p).clamp(0.0, 1.0) * 0.45;
-            return Transform.scale(
-              scale: scale,
-              child: Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: dotColor.withOpacity(opacity),
-                ),
-              ),
-            );
-          },
-        ),
-        Container(
-          width: 15,
-          height: 15,
-          decoration: BoxDecoration(
-            color: dotColor,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2.6),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.28),
-                blurRadius: 6,
-              ),
-            ],
+    final pinColor = isInside ? AppColors.success : AppColors.warning;
+    return RepaintBoundary(
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          // Ground sonar pulse ring
+          Positioned(
+            bottom: 1,
+            child: AnimatedBuilder(
+              animation: pulseController,
+              builder: (_, __) {
+                final p = pulseController.value;
+                final scale = 0.65 + (p * 1.35);
+                final opacity = (1.0 - p).clamp(0.0, 1.0) * 0.42;
+                return Transform.scale(
+                  scale: scale,
+                  child: Container(
+                    width: 22,
+                    height: 11,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: pinColor.withOpacity(opacity),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
-        ),
-      ],
+          // Dynamic ground oval shadow that shrinks when the pin hops up
+          Positioned(
+            bottom: 3,
+            child: AnimatedBuilder(
+              animation: bounceController,
+              builder: (_, __) {
+                final t = Curves.easeInOutSine.transform(bounceController.value);
+                final scaleX = 1.0 - (t * 0.36);
+                final opacity = 0.30 - (t * 0.16);
+                return Transform.scale(
+                  scaleX: scaleX,
+                  child: Container(
+                    width: 14,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(opacity),
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          // Bouncing teardrop pin
+          Positioned(
+            bottom: 5,
+            child: AnimatedBuilder(
+              animation: bounceController,
+              builder: (_, child) {
+                final t = Curves.easeInOutSine.transform(bounceController.value);
+                return Transform.translate(
+                  offset: Offset(0, -7.5 * t),
+                  child: child,
+                );
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: pinColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: pinColor.withOpacity(0.38),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+                  CustomPaint(
+                    size: const Size(10, 6),
+                    painter: _PinTipPainter(color: pinColor),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
+
+class _PinTipPainter extends CustomPainter {
+  final Color color;
+  const _PinTipPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PinTipPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _MapStatusPill extends StatelessWidget {
@@ -1301,12 +1427,16 @@ class _MapStatusPill extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Text(
-              'Mengunci Titik GPS...',
-              style: GoogleFonts.inter(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primaryBlue,
+            Flexible(
+              child: Text(
+                'Mengunci Titik GPS...',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primaryBlue,
+                ),
               ),
             ),
           ],
@@ -1321,8 +1451,8 @@ class _MapStatusPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              CupertinoIcons.clear_circled_solid,
-              size: 12,
+              LucideIcons.xCircle,
+              size: 13,
               color: AppColors.danger,
             ),
             const SizedBox(width: 5),
@@ -1349,8 +1479,8 @@ class _MapStatusPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              CupertinoIcons.checkmark_alt_circle_fill,
-              size: 12,
+              LucideIcons.checkCircle2,
+              size: 13,
               color: AppColors.success,
             ),
             const SizedBox(width: 5),
@@ -1391,9 +1521,9 @@ class _MapStatusPill extends StatelessWidget {
             else
               Icon(
                 geo!.verifiedByWifi
-                    ? CupertinoIcons.wifi
-                    : CupertinoIcons.checkmark_alt_circle_fill,
-                size: 12,
+                    ? LucideIcons.wifi
+                    : LucideIcons.checkCircle2,
+                size: 13,
                 color: AppColors.success,
               ),
             const SizedBox(width: 5),
@@ -1416,40 +1546,40 @@ class _MapStatusPill extends StatelessWidget {
 
     String label = 'GPS Belum Akurat';
     Color pillColor = AppColors.textSecondary;
-    IconData pillIcon = CupertinoIcons.location;
+    IconData pillIcon = LucideIcons.mapPin;
 
     if (geo!.issue == LocationIssue.serviceDisabled) {
       label = 'GPS Nonaktif • Aktifkan';
       pillColor = AppColors.warning;
-      pillIcon = CupertinoIcons.location_slash_fill;
+      pillIcon = LucideIcons.alertCircle;
     } else if (geo!.issue == LocationIssue.permissionDenied) {
       label = 'Izinkan Akses Lokasi';
       pillColor = AppColors.primaryBlue;
-      pillIcon = CupertinoIcons.lock_shield_fill;
+      pillIcon = LucideIcons.lock;
     } else if (geo!.issue == LocationIssue.permissionDeniedForever) {
       label = 'Buka Pengaturan Lokasi';
       pillColor = AppColors.danger;
-      pillIcon = CupertinoIcons.gear_alt_fill;
+      pillIcon = LucideIcons.alertTriangle;
     } else if (geo!.issue == LocationIssue.outsideArea) {
       final distText = geo!.distanceMeters >= 1000
           ? '${(geo!.distanceMeters / 1000).toStringAsFixed(1)}km'
           : '${geo!.distanceMeters.toStringAsFixed(0)}m';
       label = 'Di Luar Area • $distText';
       pillColor = AppColors.warning;
-      pillIcon = CupertinoIcons.location_solid;
+      pillIcon = LucideIcons.mapPin;
     } else if (geo!.issue == LocationIssue.inaccurate &&
         geo!.position != null &&
         geo!.position!.accuracy > 0) {
       label = 'GPS Menstabilkan • ±${geo!.position!.accuracy.round()}m';
       pillColor = AppColors.primaryBlue;
-      pillIcon = CupertinoIcons.antenna_radiowaves_left_right;
+      pillIcon = LucideIcons.radio;
     }
 
     return _pill(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(pillIcon, size: 12, color: pillColor),
+          Icon(pillIcon, size: 12.5, color: pillColor),
           const SizedBox(width: 5),
           Flexible(
             child: Text(

@@ -3,28 +3,35 @@ import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/constants/app_version.dart';
 import '../../core/models/dashboard_full_model.dart';
 import '../../core/models/user_model.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/location_service.dart';
-import '../../core/services/storage_service.dart';
 import '../../core/services/scan_queue_service.dart';
+import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/ios_primitives.dart';
+import '../../core/widgets/skeleton.dart';
 import '../auth/login_screen.dart';
-import '../scanner/scanner_screen.dart';
 import '../enrollment/enroll_wajah_screen.dart';
+import '../scanner/scanner_screen.dart';
+import '../splash/force_update_screen.dart';
+import 'dialogs/panduan_sheet.dart';
 import 'dialogs/rekap_kehadiran_dialog.dart';
 import 'tabs/beranda_tab.dart';
 import 'tabs/kehadiran_tab.dart';
-import 'tabs/teman_tab.dart';
 import 'tabs/profil_tab.dart';
+import 'tabs/teman_tab.dart';
 
-//  DASHBOARD SCREEN — Portal Siswa SMKN 1 Beringin
-//  Top navbar and sliding bottom bar
+//  DASHBOARD SCREEN — Portal Siswa SMKN 1 Beringin (Enterprise iOS 18)
+//  60 FPS Clock Isolation via ValueNotifier + Official Co-Branded School Header
 
 class DashboardScreen extends StatefulWidget {
   final DashboardFullModel? initialData;
@@ -42,6 +49,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   final ValueNotifier<GeofenceResult?> _geofenceNotifier =
       ValueNotifier<GeofenceResult?>(null);
 
+  // 60 FPS Optimization: Isolated 1-second WIB clock prevents full Dashboard rebuilds!
+  final ValueNotifier<String> _clockNotifier = ValueNotifier<String>('');
+
   StreamSubscription<Position>? _positionSub;
   Position? _lastPosition;
   bool _isRefreshingLocation = false;
@@ -53,7 +63,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Timer? _pollTimer;
   bool _isPolling = false;
   int _pendingScans = 0;
-  String _currentTimeWIB = '';
+  int _tickCounter = 0;
 
   @override
   void initState() {
@@ -62,7 +72,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     _updateClock();
     _clockTimer =
         Timer.periodic(const Duration(seconds: 1), (_) => _updateClock());
-    // Realtime: poll sesi-aktif tiap 5 detik (mirror presensi web).
     _pollTimer =
         Timer.periodic(const Duration(seconds: 5), (_) => _pollSession());
     if (widget.initialData != null) {
@@ -72,6 +81,23 @@ class _DashboardScreenState extends State<DashboardScreen>
     } else {
       _loadInitialData();
     }
+    _checkAppVersion();
+  }
+
+  Future<void> _checkAppVersion() async {
+    try {
+      final appCfg = await ApiService.getAppConfig();
+      if (appCfg != null && mounted) {
+        final minBuild = (appCfg['min_build'] as num?)?.toInt() ?? 0;
+        if (kAppBuild < minBuild) {
+          Navigator.of(context).pushReplacement(
+            PageRouteBuilder(
+              pageBuilder: (_, __, ___) => const ForceUpdateScreen(),
+            ),
+          );
+        }
+      }
+    } catch (_) {}
   }
 
   @override
@@ -79,6 +105,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     WidgetsBinding.instance.removeObserver(this);
     _stopLocationStream();
     _geofenceNotifier.dispose();
+    _clockNotifier.dispose();
     _pollTimer?.cancel();
     _clockTimer.cancel();
     super.dispose();
@@ -90,7 +117,6 @@ class _DashboardScreenState extends State<DashboardScreen>
         state == AppLifecycleState.inactive) {
       _stopLocationStream();
     } else if (state == AppLifecycleState.resumed) {
-      // Kembali dari Pengaturan Lokasi / background: langsung cek ulang & hidupkan stream GPS.
       if (_data?.geofencing != null) {
         _initLocationTracking(forceVerify: true);
       }
@@ -162,22 +188,25 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Future<void> _refreshPendingScans() async {
     final n = await ScanQueueService.pendingCount();
-    if (mounted && n != _pendingScans) setState(() => _pendingScans = n);
+    if (!mounted) return;
+    if (n != _pendingScans) setState(() => _pendingScans = n);
+    final rejection = ScanQueueService.takeRejection();
+    if (rejection != null) {
+      _showToast('Presensi offline belum tercatat, silakan scan ulang. $rejection');
+    }
   }
 
   void _updateClock() {
     final now =
         DateTime.now().toUtc().add(const Duration(hours: 7)); // WIB (UTC+7)
     final formatted = DateFormat('HH:mm:ss').format(now);
-    if (mounted) {
-      setState(() {
-        _currentTimeWIB = '$formatted WIB';
-      });
+    _clockNotifier.value = '$formatted WIB';
+    _tickCounter++;
+    if (_tickCounter % 5 == 0) {
       _refreshPendingScans();
     }
   }
 
-  /// Polling ringan `/siswa/sesi-aktif` - update sesi & geofence tanpa cold-start GPS ulang.
   Future<void> _pollSession() async {
     if (_isPolling || _data == null) return;
     _isPolling = true;
@@ -246,11 +275,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       return;
     }
 
-    // Deteksi Wajah Belum Terdaftar: langsung arahkan ke Face ID Setup
     if (!_data!.user.isFaceEnrolled) {
       HapticFeedback.heavyImpact();
       _showToast(
-          'Wajah belum terdaftar. Silakan rekam biometrik Face ID terlebih dahulu.');
+          'Wajah belum terdaftar. Silakan rekam biometrik wajah terlebih dahulu.');
       _openEnrollment();
       return;
     }
@@ -354,7 +382,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         backgroundColor: AppColors.primaryDeep,
-        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        margin: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       ),
     );
   }
@@ -370,7 +398,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         backgroundColor: AppColors.primaryDeep,
-        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        margin: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       ),
     );
   }
@@ -383,50 +411,32 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
+  /// iOS 18 Minimalist Panduan & Tampilan Sheet (Live Theme + Readiness + Rules)
   void _showPanduanDialog() {
-    final radiusM = _data?.geofencing?.radiusMeters.toInt() ?? 110;
-    showCupertinoDialog(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: Text(
-          'Panduan Presensi',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
-        ),
-        content: Padding(
-          padding: const EdgeInsets.only(top: 8.0),
-          child: Text(
-            'Aturan Resmi Presensi SMKN 1 Beringin:\n\n'
-            '1. Presensi pagi pukul 06.30 - 07.30 WIB tercatat Tepat Waktu.\n'
-            '2. Lewat pukul 07.30 WIB tercatat Terlambat dan notifikasi dikirim otomatis ke WhatsApp orang tua.\n'
-            '3. Wajib berada di area sekolah (radius ${radiusM}m) atau terhubung ke WiFi resmi sekolah.\n'
-            '4. Fake GPS / Mock Location otomatis ditolak oleh sistem.\n'
-            '5. Izin dan Sakit dikelola langsung oleh Orang Tua bersama Wali Kelas.',
-            textAlign: TextAlign.left,
-            style: GoogleFonts.inter(fontSize: 12.5, height: 1.45),
-          ),
-        ),
-        actions: [
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Mengerti'),
-          ),
-        ],
-      ),
+    PanduanSheet.show(
+      context,
+      data: _data,
+      geofenceResult: _geofenceResult,
+      onOpenEnrollment: _openEnrollment,
+      onRefreshLocation: _refreshLocation,
     );
   }
 
   void _confirmLogout() {
+    final userName = _data?.user.nama ?? 'Siswa';
     showCupertinoDialog(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
         title: Text(
-          'Keluar dari Akun',
+          'Keluar dari Akun?',
           style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
         ),
-        content: Text(
-          'Apakah Anda yakin ingin keluar dari akun Presensi Siswa?',
-          style: GoogleFonts.inter(),
+        content: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            'Sesi aktif $userName akan diakhiri dari perangkat ini.',
+            style: GoogleFonts.inter(fontSize: 13),
+          ),
         ),
         actions: [
           CupertinoDialogAction(
@@ -457,8 +467,21 @@ class _DashboardScreenState extends State<DashboardScreen>
     final overlayStyle = AppColors.isDark
         ? SystemUiOverlayStyle.light
         : SystemUiOverlayStyle.dark;
+    final screenW = MediaQuery.of(context).size.width;
+    final isWide = screenW > 560;
+
+    final bodyContent = _isLoading
+        ? _buildSkeletonLoading()
+        : _errorMessage != null
+            ? _buildErrorState()
+            : _buildMainContent();
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isWide
+          ? (AppColors.isDark
+              ? const Color(0xFF0A0A0C)
+              : const Color(0xFFE6ECF4))
+          : AppColors.background,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: overlayStyle.copyWith(
           statusBarColor: Colors.transparent,
@@ -467,11 +490,32 @@ class _DashboardScreenState extends State<DashboardScreen>
         child: SafeArea(
           top: true,
           bottom: false,
-          child: _isLoading
-              ? _buildSkeletonLoading()
-              : _errorMessage != null
-                  ? _buildErrorState()
-                  : _buildMainContent(),
+          child: isWide
+              ? Center(
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      border: Border.symmetric(
+                        vertical: BorderSide(
+                          color: AppColors.separator,
+                          width: 1.0,
+                        ),
+                      ),
+                      boxShadow: AppColors.isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: AppColors.shadow.withOpacity(0.08),
+                                blurRadius: 32,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                    ),
+                    child: bodyContent,
+                  ),
+                )
+              : bodyContent,
         ),
       ),
     );
@@ -480,15 +524,24 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget _buildMainContent() {
     if (_data == null) return const SizedBox.shrink();
 
+    const tabSubtitles = [
+      'Portal Siswa',
+      'Kehadiran & Rekap',
+      'Teman Sekelas',
+      'Profil & Pengaturan',
+    ];
+
     return Stack(
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            //  1. Top Navbar Header (Shown on other tabs, hidden on Beranda where Hero Header exists)
-            if (_currentIndex != 0) _buildTopBrandHeader(),
+            // Figcraft Official Co-Branded Institutional Header (SMKN 1 Beringin + Kolaborasi Sumut Berkah)
+            SchoolBrandHeader(
+              subtitle: tabSubtitles[_currentIndex.clamp(0, 3)],
+            ),
 
-            //  2. Tab Content Body
+            // Active Tab Content
             Expanded(
               child: IndexedStack(
                 index: _currentIndex,
@@ -497,8 +550,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                     data: _data!,
                     geofenceResult: _geofenceResult,
                     geofenceListenable: _geofenceNotifier,
+                    clockListenable: _clockNotifier,
                     isRefreshingLocation: _isRefreshingLocation,
-                    currentTimeWIB: _currentTimeWIB,
+                    currentTimeWIB: _clockNotifier.value,
                     onOpenScanner: _openScanner,
                     onOpenEnrollment: _openEnrollment,
                     onOpenRekap: _openRekapModal,
@@ -525,46 +579,32 @@ class _DashboardScreenState extends State<DashboardScreen>
           ],
         ),
 
+        // Figcraft State 04: Floating Offline Sync Queue Banner
         if (_pendingScans > 0)
           Positioned(
-            top: MediaQuery.of(context).padding.top + 8,
+            top: 64,
             left: 16,
             right: 16,
             child: _buildPendingBanner(),
           ),
-        //  3. Floating Navigation Bar
-        _buildWebSlidingBottomBar(),
+
+        // Apple iOS 18 Translucent Frosted Tab Bar
+        _buildIosBottomTabBar(),
       ],
     );
   }
 
-  //  TOP NAVBAR HEADER (Matching Web Portal Photo Exactly)
-
   Widget _buildPendingBanner() {
-    return GestureDetector(
+    return TactileScale(
       onTap: () async {
-        HapticFeedback.lightImpact();
         final sent = await ScanQueueService.syncPending();
         await _refreshPendingScans();
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              sent > 0
-                  ? '$sent presensi offline berhasil dikirim.'
-                  : 'Belum bisa terhubung. Akan dicoba lagi otomatis.',
-              style: GoogleFonts.inter(
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            backgroundColor: AppColors.primaryDeep,
-            duration: const Duration(seconds: 3),
-          ),
+        // Antrian habis tanpa terkirim: alasannya sudah ditampilkan di atas.
+        if (!mounted || (sent == 0 && _pendingScans == 0)) return;
+        _showToast(
+          sent > 0
+              ? '$sent presensi offline berhasil dikirim.'
+              : 'Belum bisa terhubung. Data akan dikirim otomatis saat koneksi pulih.',
         );
       },
       child: Container(
@@ -572,210 +612,196 @@ class _DashboardScreenState extends State<DashboardScreen>
         decoration: BoxDecoration(
           color: AppColors.warningBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.warning.withOpacity(0.35)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          border: Border.all(color: AppColors.warningBorder),
+          boxShadow: AppColors.isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: AppColors.shadow.withOpacity(0.08),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
         child: Row(
           children: [
-            Icon(CupertinoIcons.cloud_upload,
-                size: 18, color: AppColors.warning),
+            IosIconSquircle(
+              icon: LucideIcons.uploadCloud,
+              color: AppColors.warning,
+              backgroundColor: AppColors.warning.withOpacity(0.14),
+              size: 32,
+              iconSize: 16,
+              radius: 9,
+            ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                '$_pendingScans presensi menunggu dikirim',
-                style: GoogleFonts.inter(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.amberDeep,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$_pendingScans presensi tersimpan lokal',
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.warningText,
+                    ),
+                  ),
+                  Text(
+                    'Ketuk Kirim atau tunggu jaringan pulih otomatis',
+                    style: GoogleFonts.inter(
+                      fontSize: 10.5,
+                      color: AppColors.warningText.withOpacity(0.85),
+                    ),
+                  ),
+                ],
               ),
             ),
-            Text(
-              'Kirim',
-              style: GoogleFonts.inter(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
                 color: AppColors.warning,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'Kirim',
+                style: GoogleFonts.inter(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
         ),
       ),
-    ).animate().fadeIn(duration: 300.ms).slideY(begin: -0.3, end: 0);
+    ).animate().fadeIn(duration: 240.ms).slideY(begin: -0.2, end: 0);
   }
-
-  Widget _buildTopBrandHeader() {
-    const tabTitles = ['Beranda', 'Kehadiran', 'Teman Sekelas', 'Profil'];
-    final title = tabTitles[_currentIndex.clamp(0, tabTitles.length - 1)];
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.border.withOpacity(0.6),
-            width: 0.6,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textMain,
-                letterSpacing: -0.5,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(100),
-              border: Border.all(
-                color: AppColors.border.withOpacity(0.8),
-                width: 0.8,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(
-                  'assets/images/logo.webp',
-                  width: 16,
-                  height: 16,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Icon(
-                    Icons.school_rounded,
-                    color: AppColors.primaryBlue,
-                    size: 15,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'SMKN 1 Beringin',
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-//  Floating navigation bar
 
   static const List<
           ({String title, IconData activeIcon, IconData inactiveIcon})>
       _navItems = [
     (
       title: 'Beranda',
-      activeIcon: CupertinoIcons.house_fill,
-      inactiveIcon: CupertinoIcons.house,
+      activeIcon: LucideIcons.home,
+      inactiveIcon: LucideIcons.home,
     ),
     (
       title: 'Kehadiran',
-      activeIcon: CupertinoIcons.calendar_today,
-      inactiveIcon: CupertinoIcons.calendar,
+      activeIcon: LucideIcons.calendarCheck,
+      inactiveIcon: LucideIcons.calendarDays,
     ),
     (
       title: 'Teman',
-      activeIcon: CupertinoIcons.person_2_fill,
-      inactiveIcon: CupertinoIcons.person_2,
+      activeIcon: LucideIcons.users,
+      inactiveIcon: LucideIcons.users,
     ),
     (
       title: 'Profil',
-      activeIcon: CupertinoIcons.person_fill,
-      inactiveIcon: CupertinoIcons.person,
+      activeIcon: LucideIcons.userCircle2,
+      inactiveIcon: LucideIcons.user,
     ),
   ];
 
-  Widget _buildWebSlidingBottomBar() {
+  Widget _buildIosBottomTabBar() {
     final bottomInset = MediaQuery.of(context).padding.bottom;
+    final glassFill = AppColors.isDark
+        ? const Color(0xCC1C1C1E)
+        : const Color(0xD9FFFFFF);
+    final rimColor = AppColors.isDark
+        ? Colors.white.withOpacity(0.12)
+        : Colors.white.withOpacity(0.88);
+    final activeSlotBg = AppColors.isDark
+        ? Colors.white.withOpacity(0.11)
+        : AppColors.primaryBlue.withOpacity(0.10);
+
     return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            padding: EdgeInsets.fromLTRB(
-                8, 8, 8, bottomInset > 0 ? bottomInset + 6 : 12),
-            decoration: BoxDecoration(
-              color:
-                  AppColors.surface.withOpacity(AppColors.isDark ? 0.88 : 0.92),
-              border: Border(
-                top: BorderSide(
-                  color: AppColors.border.withOpacity(0.75),
-                  width: 0.6,
+      left: 16,
+      right: 16,
+      bottom: bottomInset > 0 ? bottomInset + 6 : 12,
+      child: RepaintBoundary(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(AppColors.isDark ? 0.45 : 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                decoration: BoxDecoration(
+                  color: glassFill,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: rimColor, width: 0.8),
+                ),
+                child: Row(
+                  children: List.generate(_navItems.length, (index) {
+                    final item = _navItems[index];
+                    final isSelected = _currentIndex == index;
+                    final activeColor = AppColors.brandTint;
+
+                    return Expanded(
+                      child: TactileScale(
+                        pressedScale: 0.92,
+                        onTap: () {
+                          if (_currentIndex != index) {
+                            setState(() => _currentIndex = index);
+                          }
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? activeSlotBg
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isSelected
+                                    ? item.activeIcon
+                                    : item.inactiveIcon,
+                                size: 20,
+                                color: isSelected
+                                    ? activeColor
+                                    : AppColors.textMuted,
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 10.5,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? activeColor
+                                      : AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
                 ),
               ),
-            ),
-            child: Row(
-              children: List.generate(_navItems.length, (index) {
-                final item = _navItems[index];
-                final isSelected = _currentIndex == index;
-
-                return Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      if (_currentIndex != index) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _currentIndex = index);
-                      }
-                    },
-                    behavior: HitTestBehavior.opaque,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isSelected ? item.activeIcon : item.inactiveIcon,
-                            size: 22,
-                            color: isSelected
-                                ? AppColors.primaryBlue
-                                : AppColors.textMuted,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              fontSize: 10.5,
-                              fontWeight:
-                                  isSelected ? FontWeight.w600 : FontWeight.w500,
-                              color: isSelected
-                                  ? AppColors.primaryBlue
-                                  : AppColors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
             ),
           ),
         ),
@@ -783,194 +809,64 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildSkeletonLoading() {
-    return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
+  /// Shared instant Loading Skeleton (GPU isolated 60fps shimmer)
+  Widget _buildSkeletonLoading() => const DashboardSkeletonView();
+
+  Widget _buildErrorState() {
+    return Column(
+      children: [
+        const SchoolBrandHeader(),
+        Expanded(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: AppColors.cardDecoration(radius: 20),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 150,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceMuted,
-                        borderRadius: BorderRadius.circular(8),
+                    IosIconSquircle(
+                      icon: LucideIcons.wifiOff,
+                      color: AppColors.danger,
+                      backgroundColor: AppColors.dangerBg,
+                      size: 56,
+                      iconSize: 28,
+                      radius: 16,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Gagal Memuat Data',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textMain,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Container(
-                      width: 110,
-                      height: 11,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceMuted.withOpacity(0.7),
-                        borderRadius: BorderRadius.circular(6),
+                    Text(
+                      _errorMessage ?? 'Periksa koneksi internet Anda lalu coba lagi.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        height: 1.45,
+                        color: AppColors.textSecondary,
                       ),
                     ),
-                  ],
-                ),
-              ),
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: AppColors.cardDecoration(radius: 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      width: 110,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                    ),
-                    Container(
-                      width: 72,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  width: 130,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceMuted,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  height: 152,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  height: 48,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-            decoration: AppColors.cardDecoration(radius: 20),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: List.generate(
-                4,
-                (_) => Column(
-                  children: [
-                    Container(
-                      width: 46,
+                    const SizedBox(height: 20),
+                    IosPrimaryButton(
+                      label: 'Coba Lagi',
+                      icon: LucideIcons.refreshCw,
                       height: 46,
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      width: 44,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
+                      onPressed: _loadInitialData,
                     ),
                   ],
                 ),
               ),
             ),
           ),
-        ],
-      ),
-    )
-        .animate(onPlay: (controller) => controller.repeat())
-        .shimmer(duration: 1200.ms, color: Colors.white.withOpacity(0.45));
-  }
-
-  Widget _buildErrorState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(CupertinoIcons.exclamationmark_triangle_fill,
-                color: AppColors.warning, size: 48),
-            const SizedBox(height: 16),
-            Text(
-              'Gagal Memuat Data',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textMain,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _errorMessage ?? 'Terjadi kesalahan sistem.',
-              textAlign: TextAlign.center,
-              style:
-                  GoogleFonts.inter(fontSize: 13, color: AppColors.textMuted),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _loadInitialData,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryBlue,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-              ),
-              child: const Text('Coba Lagi'),
-            ),
-          ],
         ),
-      ),
+      ],
     );
   }
 }

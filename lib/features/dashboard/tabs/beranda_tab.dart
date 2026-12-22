@@ -1,31 +1,36 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/models/dashboard_full_model.dart';
 import '../../../../core/models/session_model.dart';
 import '../../../../core/models/user_model.dart';
 import '../../../../core/services/location_service.dart';
+import '../../../core/services/notification_service.dart';
+import '../../../core/services/theme_service.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ios_primitives.dart';
 import '../dialogs/classmate_detail_dialog.dart';
 import '../dialogs/edit_profile_dialog.dart';
+import '../dialogs/notification_sheet.dart';
 import '../widgets/campus_map_widget.dart';
 import '../widgets/jadwal_pelajaran_widget.dart';
-import '../../../core/services/notification_service.dart';
-import '../dialogs/notification_sheet.dart';
-import '../../../core/theme/app_theme.dart';
 
-//  BERANDA TAB
-//  Hero, action hub, and service badges
-//  Card carousel with status badges
+//  BERANDA TAB — Minimalist iOS 18 Open-Canvas + Unified Hero Sheet
+//  • Compact Open Greeting Bar (StudentAvatar + Quick Theme Switch + Bell)
+//  • Unified Hero Attendance Card (Status + Map + CTA + Integrated Standing & Actions)
+//  • Open-Canvas Teman Sekelas Story Strip + Open-Canvas Left-Rail Jadwal Pelajaran
 
 class BerandaTab extends StatefulWidget {
   final DashboardFullModel data;
   final GeofenceResult? geofenceResult;
   final ValueListenable<GeofenceResult?>? geofenceListenable;
+  final ValueListenable<String>? clockListenable;
   final bool isRefreshingLocation;
   final String currentTimeWIB;
   final VoidCallback onOpenScanner;
@@ -42,6 +47,7 @@ class BerandaTab extends StatefulWidget {
     required this.data,
     required this.geofenceResult,
     this.geofenceListenable,
+    this.clockListenable,
     this.isRefreshingLocation = false,
     required this.currentTimeWIB,
     required this.onOpenScanner,
@@ -59,7 +65,6 @@ class BerandaTab extends StatefulWidget {
 }
 
 class _BerandaTabState extends State<BerandaTab> {
-
   void _openEditProfile() {
     HapticFeedback.lightImpact();
     EditProfileDialog.show(
@@ -70,16 +75,6 @@ class _BerandaTabState extends State<BerandaTab> {
   }
 
   String _formatAvatarUrl(String? path) => ApiConstants.resolveStorageUrl(path);
-
-  String _getInitials(String name) {
-    final parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    } else if (parts.isNotEmpty && parts[0].isNotEmpty) {
-      return parts[0].substring(0, parts[0].length >= 2 ? 2 : 1).toUpperCase();
-    }
-    return 'SW';
-  }
 
   static String _toTitleCase(String text) {
     if (text.isEmpty) return text;
@@ -100,42 +95,41 @@ class _BerandaTabState extends State<BerandaTab> {
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 120),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 118),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          //  1. COMPACT GREETING HEADER
+          // 1. Minimalist Open Greeting Bar
           _buildCompactGreetingHeader(user)
               .animate()
-              .fadeIn(duration: 350.ms, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 240.ms, curve: Curves.easeOutCubic),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
-          //  2. KARTU UTAMA PRESENSI & WIDGET PETA
+          // 2. Unified Hero Card — Presensi Hari Ini, Live Map & Integrated Standing Strip
           _buildPresensiCard(user, sesi, hasSesi, sudahHadir)
               .animate()
-              .fadeIn(duration: 400.ms, delay: 50.ms, curve: Curves.easeOutCubic)
-              .slideY(begin: 0.04, end: 0, duration: 400.ms, delay: 50.ms, curve: Curves.easeOutCubic),
+              .fadeIn(duration: 280.ms, delay: 30.ms, curve: Curves.easeOutCubic)
+              .slideY(
+                begin: 0.02,
+                end: 0,
+                duration: 280.ms,
+                delay: 30.ms,
+                curve: Curves.easeOutCubic,
+              ),
 
-          const SizedBox(height: 14),
-
-          //  3. 4-COLUMN QUICK ACTION BAR
-          _buildQuickActionBar()
-              .animate()
-              .fadeIn(duration: 400.ms, delay: 100.ms, curve: Curves.easeOutCubic),
-
-          //  4. TEMAN SEKELAS HARI INI (HORIZONTAL STORY ROW)
+          // 3. Open-Canvas Teman Sekelas Horizontal Strip (No Wrapping Box)
           if (widget.data.temanSekelas.isNotEmpty) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 20),
             _buildTemanSekelasStoryRow(user)
                 .animate()
-                .fadeIn(duration: 400.ms, delay: 120.ms, curve: Curves.easeOutCubic)
-                .slideY(begin: 0.04, end: 0, duration: 400.ms, delay: 120.ms, curve: Curves.easeOutCubic),
+                .fadeIn(
+                    duration: 280.ms, delay: 70.ms, curve: Curves.easeOutCubic),
           ],
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
 
-          //  5. JADWAL PELAJARAN HARI INI
+          // 4. Open-Canvas Jadwal Header + Inset-Grouped Left-Rail Timeline
           JadwalPelajaranWidget(
             activeSession: sesi,
             namaKelas: user.kelas,
@@ -143,162 +137,103 @@ class _BerandaTabState extends State<BerandaTab> {
             jadwal: widget.data.jadwal,
           )
               .animate()
-              .fadeIn(duration: 400.ms, delay: 140.ms, curve: Curves.easeOutCubic)
-              .slideY(begin: 0.04, end: 0, duration: 400.ms, delay: 140.ms, curve: Curves.easeOutCubic),
+              .fadeIn(
+                  duration: 280.ms, delay: 110.ms, curve: Curves.easeOutCubic),
         ],
       ),
     );
   }
-
-  //  1. COMPACT GREETING HEADER
 
   Widget _buildCompactGreetingHeader(UserModel user) {
     final avatarUrl = _formatAvatarUrl(user.avatar);
     final namaClean = _toTitleCase(user.nama);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-      child: Row(
-        children: [
-          // Avatar (Tap to edit profile)
-          GestureDetector(
-            onTap: _openEditProfile,
-            behavior: HitTestBehavior.opaque,
-            child: Stack(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.surface,
-                    border: Border.all(
-                      color: AppColors.border.withOpacity(0.9),
-                      width: 1,
-                    ),
-                  ),
-                  child: ClipOval(
-                    child: avatarUrl.isNotEmpty
-                        ? Image.network(
-                            avatarUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Center(
-                              child: Text(
-                                _getInitials(user.nama),
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primaryBlue,
-                                ),
-                              ),
-                            ),
-                          )
-                        : Center(
-                            child: Text(
-                              _getInitials(user.nama),
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryBlue,
-                              ),
-                            ),
-                          ),
-                  ),
-                ),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: user.isFaceEnrolled
-                          ? AppColors.success
-                          : AppColors.warning,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.background, width: 2),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    return Row(
+      children: [
+        TactileScale(
+          onTap: _openEditProfile,
+          child: StudentAvatar(
+            imageUrl: avatarUrl,
+            name: user.nama,
+            size: 42,
+            fontSize: 14,
+            dotColor: user.isFaceEnrolled
+                ? AppColors.success
+                : AppColors.warning,
+            dotBorderColor: AppColors.background,
           ),
+        ),
 
-          const SizedBox(width: 12),
+        const SizedBox(width: 11),
 
-          // Greeting & class subtitle (overflow-safe)
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Halo, $namaClean',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textMain,
-                    letterSpacing: -0.35,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+        // Greeting & Biometric Status
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Halo, $namaClean',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textMain,
+                  letterSpacing: -0.35,
                 ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        user.kelas,
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textMuted,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  if (user.isFaceEnrolled)
+                    PulsingDot(color: AppColors.success, size: 6)
+                  else
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: AppColors.warning,
+                        shape: BoxShape.circle,
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(
-                        '•',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textQuaternary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      user.isFaceEnrolled ? 'Face ID Aktif' : 'Belum Rekam',
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      user.isFaceEnrolled
+                          ? 'Wajah terdaftar • ${user.kelas}'
+                          : 'Belum rekam wajah • ${user.kelas}',
                       style: GoogleFonts.inter(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: user.isFaceEnrolled
                             ? AppColors.success
-                            : AppColors.warning,
+                            : AppColors.warningText,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+            ],
           ),
+        ),
 
-          const SizedBox(width: 10),
+        const SizedBox(width: 8),
 
-          // Clean circular iOS Notification button
-          _NotificationBell(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              NotificationSheet.show(context);
-            },
-          ),
-        ],
-      ),
+        // Minimal Quick iOS Theme Switcher + Notification Bell
+        const _QuickThemeToggle(),
+        const SizedBox(width: 8),
+        _NotificationBell(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            NotificationSheet.show(context);
+          },
+        ),
+      ],
     );
   }
-
-  //  2. KARTU UTAMA PRESENSI & WIDGET PETA
 
   Widget _buildPresensiCard(
     UserModel user,
@@ -307,12 +242,31 @@ class _BerandaTabState extends State<BerandaTab> {
     bool sudahHadir,
   ) {
     final now = DateTime.now();
-    const hari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-    const bulan = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    const hari = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
     ];
-    final tglStr = '${hari[now.weekday - 1]}, ${now.day} ${bulan[now.month - 1]} ${now.year}';
+    const bulan = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    final tglStr =
+        '${hari[now.weekday - 1]}, ${now.day} ${bulan[now.month - 1]} ${now.year}';
 
     return Container(
       decoration: AppColors.cardDecoration(radius: 22, elevated: true),
@@ -320,145 +274,175 @@ class _BerandaTabState extends State<BerandaTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header Sesi Presensi
+          // Top Row: Clean Open-Type Session Status (No Boxed Badge) + Isolated 60fps Clock
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                      decoration: BoxDecoration(
-                        color: hasSesi
-                            ? (sudahHadir ? AppColors.successBg : AppColors.infoBg)
-                            : AppColors.background,
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: hasSesi
-                                  ? (sudahHadir
-                                      ? AppColors.success
-                                      : AppColors.primaryBlue)
-                                  : AppColors.textMuted,
-                              shape: BoxShape.circle,
-                            ),
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (hasSesi && !sudahHadir)
+                        PulsingDot(color: AppColors.brandTint, size: 7)
+                      else
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: hasSesi
+                                ? AppColors.success
+                                : AppColors.warningText,
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              hasSesi
-                                  ? (sudahHadir ? 'Presensi Selesai' : 'Sesi Aktif')
-                                  : 'Belum Ada Sesi',
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: hasSesi
-                                    ? (sudahHadir
-                                        ? AppColors.success
-                                        : AppColors.primaryBlue)
-                                    : AppColors.textMuted,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                        ),
+                      const SizedBox(width: 7),
+                      Flexible(
+                        child: Text(
+                          hasSesi
+                              ? (sudahHadir
+                                  ? 'Presensi Tercatat'
+                                  : 'Sesi Presensi Aktif')
+                              : 'Di Luar Jam Presensi',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: hasSesi
+                                ? (sudahHadir
+                                    ? AppColors.success
+                                    : AppColors.brandTint)
+                                : AppColors.warningText,
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      user.kelas,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textMain,
-                        letterSpacing: -0.4,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      tglStr,
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textMuted,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 10),
-              // Jam WIB realtime + hitung mundur sesi.
-              _SessionClock(
-                nowLabel: widget.currentTimeWIB,
-                jamSelesai: sesi?.jamSelesai,
-                hasSesi: hasSesi,
-              ),
+              const SizedBox(width: 8),
+              _buildIsolatedClock(sesi?.jamSelesai, hasSesi),
             ],
+          ),
+
+          const SizedBox(height: 10),
+
+          // Class & Date Row
+          Text(
+            user.kelas,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textMain,
+              letterSpacing: -0.4,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            tglStr,
+            style: GoogleFonts.inter(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
 
           const SizedBox(height: 14),
 
-          // Widget Peta Presensi Interaktif dengan Animasi Radar Pulse
-          _buildMapWidget(),
+          // Live Interactive Campus Geofence Map
+          CampusMapWidget(
+            geofencing: widget.data.geofencing,
+            geofenceResult: widget.geofenceResult,
+            geofenceListenable: widget.geofenceListenable,
+            isRefreshingLocation: widget.isRefreshingLocation,
+            onRefreshLocation: widget.onRefreshLocation,
+            onBadgeTap: _handleMapBadgeTap,
+            onOpenGoogleMaps: _openGoogleMaps,
+          ),
 
           const SizedBox(height: 14),
 
-          // Tombol Aksi Utama Presensi
+          // Primary CTA Area
           if (!hasSesi) ...[
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color:  AppColors.background,
+                color: AppColors.surfaceElevated,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color:  AppColors.border),
+                border: Border.all(color: AppColors.separator),
               ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color:  AppColors.infoBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color:  AppColors.infoBorder),
-                    ),
-                    child:  Icon(
-                      CupertinoIcons.time,
-                      size: 26,
-                      color: AppColors.primaryBlue,
-                    ),
+                  Row(
+                    children: [
+                      IosIconSquircle(
+                        icon: LucideIcons.clock,
+                        color: AppColors.warning,
+                        backgroundColor: AppColors.warningBg,
+                        size: 38,
+                        iconSize: 18,
+                        radius: 11,
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Presensi Hari Ini Belum Dibuka',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textMain,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Presensi pagi dibuka setiap hari sekolah pukul 06:30 – 07:30 WIB.',
+                              style: GoogleFonts.inter(
+                                fontSize: 11.5,
+                                height: 1.38,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    'Belum Ada Sesi Aktif',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color:  AppColors.primaryDark,
+                  Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceMuted,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Menunggu guru pengampu membuka sesi presensi kelas hari ini.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      height: 1.4,
-                      color:  AppColors.textMuted,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          LucideIcons.clock,
+                          size: 15,
+                          color: AppColors.textMuted,
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          'Belum Ada Sesi Aktif',
+                          style: GoogleFonts.inter(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -470,22 +454,25 @@ class _BerandaTabState extends State<BerandaTab> {
               decoration: BoxDecoration(
                 color: AppColors.successBg,
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.successBorder),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    CupertinoIcons.checkmark_seal_fill,
+                    LucideIcons.checkCircle2,
                     size: 18,
                     color: AppColors.success,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'Sudah Presensi Hari Ini',
-                    style: GoogleFonts.inter(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.success,
+                  Flexible(
+                    child: Text(
+                      'Sudah Presensi Hari Ini',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.success,
+                      ),
                     ),
                   ),
                 ],
@@ -493,114 +480,246 @@ class _BerandaTabState extends State<BerandaTab> {
             ),
           ] else if (!user.isFaceEnrolled) ...[
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.warningBg,
+                color: AppColors.surfaceElevated,
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.warningBorder),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    CupertinoIcons.exclamationmark_triangle_fill,
-                    color: AppColors.warning,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Wajib Rekam Wajah Terlebih Dahulu',
-                          style: GoogleFonts.inter(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.amberDeep,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Rekam biometrik wajah sekali untuk mulai presensi.',
-                          style: GoogleFonts.inter(
-                            fontSize: 11.5,
-                            color: AppColors.amberDeep,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: IosStatusPill(
+                      label: 'Perlu Aktivasi Wajah',
+                      icon: LucideIcons.scanFace,
+                      color: AppColors.warningText,
+                      backgroundColor: AppColors.warningBg,
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Rekam wajah dulu sebelum melakukan presensi pertama.',
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMain,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  IosPrimaryButton(
+                    label: 'Rekam Wajah Sekarang',
+                    icon: LucideIcons.scanFace,
+                    height: 48,
+                    onPressed: widget.onOpenEnrollment ?? widget.onOpenScanner,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 48,
-              child: CupertinoButton(
-                padding: EdgeInsets.zero,
-                color: AppColors.warning,
-                borderRadius: BorderRadius.circular(14),
-                onPressed: widget.onOpenEnrollment ?? widget.onOpenScanner,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      CupertinoIcons.viewfinder,
-                      size: 18,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Rekam Wajah Sekarang',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ] else ...[
-            SizedBox(
-              height: 48,
-              child: CupertinoButton(
-                padding: EdgeInsets.zero,
-                color: AppColors.primaryBlue,
-                borderRadius: BorderRadius.circular(14),
-                onPressed: widget.onOpenScanner,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      CupertinoIcons.viewfinder,
-                      size: 18,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Scan Wajah Presensi',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            IosPrimaryButton(
+              label: 'Buka Kamera & Scan Wajah',
+              icon: LucideIcons.scanFace,
+              height: 50,
+              onPressed: widget.onOpenScanner,
             ),
           ],
+
+          // Integrated Minimalist Standing + Utility Action Strip (No Extra Bento Card-itis)
+          _buildIntegratedStandingStrip(),
         ],
       ),
     );
   }
 
+  /// Concise integrated footer inside Hero card replacing redundant boxed bento tiles.
+  Widget _buildIntegratedStandingStrip() {
+    final stats = widget.data.stats;
+    final pctColor = AppColors.attendanceStatusColor(stats.persentase);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 14),
+        Divider(height: 0.8, thickness: 0.6, color: AppColors.separator),
+        const SizedBox(height: 12),
+
+        // Tappable Attendance Summary Strip -> Opens Kehadiran Tab
+        TactileScale(
+          pressedScale: 0.985,
+          onTap: widget.onOpenKehadiran,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'KEHADIRAN SEMESTER',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textMuted,
+                        letterSpacing: 0.55,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${stats.persentase}%',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: pctColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 13.5,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(
+                  height: 5,
+                  child: Row(
+                    children: [
+                      if (stats.hadir > 0)
+                        Expanded(
+                          flex: stats.hadir,
+                          child: Container(color: AppColors.success),
+                        ),
+                      if (stats.izin > 0)
+                        Expanded(
+                          flex: stats.izin,
+                          child: Container(color: AppColors.warning),
+                        ),
+                      if (stats.sakit > 0)
+                        Expanded(
+                          flex: stats.sakit,
+                          child: Container(color: AppColors.info),
+                        ),
+                      if (stats.alpa > 0)
+                        Expanded(
+                          flex: stats.alpa,
+                          child: Container(color: AppColors.danger),
+                        ),
+                      if (stats.total == 0)
+                        Expanded(
+                          child: Container(color: AppColors.surfaceMuted),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        // Compact Rekap & Panduan Minimal Tinted Pills (Zero Izin Button)
+        Row(
+          children: [
+            Expanded(
+              child: _buildMinimalUtilityPill(
+                icon: LucideIcons.fileBarChart2,
+                label: 'Rekap',
+                color: AppColors.brandTint,
+                backgroundColor: AppColors.infoBg,
+                onTap: widget.onOpenRekap,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildMinimalUtilityPill(
+                icon: LucideIcons.bookOpen,
+                label: 'Panduan',
+                color: AppColors.warningText,
+                backgroundColor: AppColors.warningBg,
+                onTap: () {
+                  if (widget.onOpenPanduan != null) {
+                    widget.onOpenPanduan!();
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMinimalUtilityPill({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required Color backgroundColor,
+    required VoidCallback onTap,
+  }) {
+    return TactileScale(
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 15.5, color: color),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIsolatedClock(String? jamSelesai, bool hasSesi) {
+    final listenable = widget.clockListenable;
+    if (listenable != null) {
+      return ValueListenableBuilder<String>(
+        valueListenable: listenable,
+        builder: (_, liveTime, __) => _SessionClock(
+          nowLabel: liveTime.isNotEmpty ? liveTime : widget.currentTimeWIB,
+          jamSelesai: jamSelesai,
+          hasSesi: hasSesi,
+        ),
+      );
+    }
+    return _SessionClock(
+      nowLabel: widget.currentTimeWIB,
+      jamSelesai: jamSelesai,
+      hasSesi: hasSesi,
+    );
+  }
+
   Future<void> _openGoogleMaps() async {
     final geoCfg = widget.data.geofencing;
-    final lat = geoCfg?.latitude ?? 3.586138;
-    final lng = geoCfg?.longitude ?? 98.881361;
+    final lat = geoCfg?.latitude ?? ApiConstants.defaultSchoolLat;
+    final lng = geoCfg?.longitude ?? ApiConstants.defaultSchoolLng;
     final uri = Uri.parse(
       'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
     );
@@ -627,393 +746,179 @@ class _BerandaTabState extends State<BerandaTab> {
     }
   }
 
-  //  2B. WIDGET PETA INTERAKTIF (FlutterMap + Polygon/Radius + Live GPS + Fullscreen)
-
-  Widget _buildMapWidget() {
-    return CampusMapWidget(
-      geofencing: widget.data.geofencing,
-      geofenceResult: widget.geofenceResult,
-      geofenceListenable: widget.geofenceListenable,
-      isRefreshingLocation: widget.isRefreshingLocation,
-      onRefreshLocation: widget.onRefreshLocation,
-      onBadgeTap: _handleMapBadgeTap,
-      onOpenGoogleMaps: _openGoogleMaps,
-    );
-  }
-
-  //  3. 4-COLUMN QUICK ACTION BAR (Zero Izin button, balanced Apple squircles)
-
-  Widget _buildQuickActionBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-      decoration: AppColors.cardDecoration(radius: 20),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildQuickActionItem(
-              icon: CupertinoIcons.calendar_today,
-              label: 'Kehadiran',
-              bgColor: AppColors.primaryBlue.withOpacity(0.11),
-              iconColor: AppColors.primaryBlue,
-              onTap: widget.onOpenKehadiran,
-            ),
-          ),
-          Expanded(
-            child: _buildQuickActionItem(
-              icon: CupertinoIcons.person_2_fill,
-              label: 'Teman',
-              bgColor: AppColors.primaryIndigo.withOpacity(0.11),
-              iconColor: AppColors.primaryIndigo,
-              onTap: widget.onOpenTeman,
-            ),
-          ),
-          Expanded(
-            child: _buildQuickActionItem(
-              icon: CupertinoIcons.location_solid,
-              label: 'Cek Lokasi',
-              bgColor: AppColors.success.withOpacity(0.12),
-              iconColor: AppColors.success,
-              onTap: () {
-                if (widget.onRefreshLocation != null) {
-                  widget.onRefreshLocation!();
-                }
-              },
-            ),
-          ),
-          Expanded(
-            child: _buildQuickActionItem(
-              icon: CupertinoIcons.book_fill,
-              label: 'Panduan',
-              bgColor: AppColors.warning.withOpacity(0.12),
-              iconColor: AppColors.warning,
-              onTap: () {
-                if (widget.onOpenPanduan != null) {
-                  widget.onOpenPanduan!();
-                }
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickActionItem({
-    required IconData icon,
-    required String label,
-    required Color bgColor,
-    required Color iconColor,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, size: 20, color: iconColor),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  //  4. TEMAN SEKELAS HARI INI (HORIZONTAL STORY ROW)
-
+  /// Open-Canvas Teman Sekelas Story Strip (Zero Outer Box Clutter)
   Widget _buildTemanSekelasStoryRow(UserModel user) {
     final list = widget.data.temanSekelas;
     if (list.isEmpty) return const SizedBox.shrink();
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color:  AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header: "Teman Sekelas (N)" + "Lihat Semua ->"
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color:  AppColors.infoBg,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child:  Icon(
-                        CupertinoIcons.person_2_fill,
-                        size: 14,
-                        color: AppColors.primaryBlue,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    RichText(
-                      text: TextSpan(
-                        text: 'Teman Sekelas ',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color:  AppColors.primaryDark,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: '(${list.length})',
-                            style: GoogleFonts.jetBrainsMono(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color:  AppColors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    widget.onOpenTeman();
-                  },
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Lihat Semua',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color:  AppColors.primaryBlue,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                       Icon(
-                        CupertinoIcons.chevron_right,
-                        size: 11,
-                        color: AppColors.primaryBlue,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IosSectionHeader(
+          title: 'TEMAN SEKELAS (${list.length})',
+          actionLabel: 'Lihat Semua',
+          onAction: widget.onOpenTeman,
+        ),
 
-          const SizedBox(height: 12),
+        const SizedBox(height: 10),
 
-          // Horizontal Story Row
-          SizedBox(
-            height: 90,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: list.length + 1, // +1 for "Profilku"
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  // Profilku story circle
-                  return GestureDetector(
-                    onTap: _openEditProfile,
-                    child: SizedBox(
-                      width: 68,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 54,
-                            height: 54,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color:  AppColors.infoBg,
-                              border: Border.all(
-                                color:  AppColors.primaryBlue,
-                                width: 1.5,
-                              ),
-                            ),
-                            child:  Center(
-                              child: Icon(
-                                CupertinoIcons.add,
-                                color: AppColors.primaryBlue,
-                                size: 20,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Profilku',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color:  AppColors.primaryBlue,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                final friend = list[index - 1];
-                final isHadir = friend.statusHariIni.toLowerCase() == 'hadir';
-                final isIzin = friend.statusHariIni.toLowerCase() == 'izin';
-                final isSakit = friend.statusHariIni.toLowerCase() == 'sakit';
-                final avatarUrl = _formatAvatarUrl(friend.avatar);
-                final shortName = friend.nama.trim().split(' ').first;
-
-                Color ringColor;
-                Color dotColor;
-                if (isHadir) {
-                  ringColor =  AppColors.success;
-                  dotColor =  AppColors.success;
-                } else if (isIzin) {
-                  ringColor =  AppColors.warning;
-                  dotColor =  AppColors.warning;
-                } else if (isSakit) {
-                  ringColor =  AppColors.info;
-                  dotColor =  AppColors.info;
-                } else {
-                  ringColor =  AppColors.textQuaternary;
-                  dotColor =  AppColors.textMuted;
-                }
-
-                return GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    ClassmateDetailDialog.show(
-                      context,
-                      classmate: friend,
-                      kelasNama: user.kelas,
-                    );
-                  },
+        SizedBox(
+          height: 82,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: list.length + 1,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return TactileScale(
+                  onTap: _openEditProfile,
                   child: SizedBox(
-                    width: 68,
+                    width: 60,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Stack(
-                          children: [
-                            Container(
-                              width: 54,
-                              height: 54,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: ringColor,
-                                  width: isHadir ? 2.5 : 1.5,
-                                ),
-                              ),
-                              padding: const EdgeInsets.all(2),
-                              child: ClipOval(
-                                child: avatarUrl.isNotEmpty
-                                    ? Image.network(
-                                        avatarUrl,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            _buildFriendFallback(friend.nama),
-                                      )
-                                    : _buildFriendFallback(friend.nama),
-                              ),
+                        Container(
+                          width: 50,
+                          height: 50,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.infoBg,
+                            border: Border.all(
+                              color: AppColors.brandTint.withOpacity(0.55),
+                              width: 1.2,
                             ),
-                            Positioned(
-                              bottom: 1,
-                              right: 1,
-                              child: Container(
-                                width: 12,
-                                height: 12,
-                                decoration: BoxDecoration(
-                                  color: dotColor,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 2,
-                                  ),
-                                ),
-                              ),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              LucideIcons.edit3,
+                              color: AppColors.brandTint,
+                              size: 17,
                             ),
-                          ],
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          _toTitleCase(shortName),
+                          'Profilku',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.inter(
                             fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color:  AppColors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.brandTint,
                           ),
                         ),
                       ],
                     ),
                   ),
                 );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+              }
 
-  Widget _buildFriendFallback(String name) {
-    final initials = _getInitials(name);
-    return Container(
-      color:  AppColors.infoBg,
-      alignment: Alignment.center,
-      child: Text(
-        initials,
-        style: GoogleFonts.plusJakartaSans(
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
-          color: AppColors.primaryBlue,
+              final friend = list[index - 1];
+              final isHadir = friend.statusHariIni.toLowerCase() == 'hadir';
+              final isIzin = friend.statusHariIni.toLowerCase() == 'izin';
+              final isSakit = friend.statusHariIni.toLowerCase() == 'sakit';
+              final avatarUrl = _formatAvatarUrl(friend.avatar);
+              final shortName = friend.nama.trim().split(' ').first;
+
+              final Color ringColor = isHadir
+                  ? AppColors.success
+                  : isIzin
+                      ? AppColors.warning
+                      : isSakit
+                          ? AppColors.info
+                          : AppColors.separator;
+
+              return TactileScale(
+                onTap: () {
+                  ClassmateDetailDialog.show(
+                    context,
+                    classmate: friend,
+                    kelasNama: user.kelas,
+                  );
+                },
+                child: SizedBox(
+                  width: 60,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      StudentAvatar(
+                        imageUrl: avatarUrl,
+                        name: friend.nama,
+                        size: 50,
+                        fontSize: 13,
+                        ringColor: ringColor,
+                        ringWidth: isHadir ? 2.0 : 1.0,
+                        ringPadding: 2,
+                        dotColor:
+                            (isHadir || isIzin || isSakit) ? ringColor : null,
+                        dotBorderColor: AppColors.background,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _toTitleCase(shortName),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
-      ),
+      ],
     );
   }
 }
 
-/// C14. Lonceng notifikasi dengan titik indikator.
+class _QuickThemeToggle extends StatelessWidget {
+  const _QuickThemeToggle();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeService.mode,
+      builder: (context, mode, _) {
+        final isDark = mode == ThemeMode.dark ||
+            (mode == ThemeMode.system &&
+                MediaQuery.of(context).platformBrightness == Brightness.dark);
+        return TactileScale(
+          key: const ValueKey('quick_theme_toggle'),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            ThemeService.set(isDark ? ThemeMode.light : ThemeMode.dark);
+          },
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.separator.withOpacity(0.6),
+                width: 0.5,
+              ),
+            ),
+            child: Icon(
+              isDark ? LucideIcons.sun : LucideIcons.moonStar,
+              size: 16.5,
+              color: isDark ? AppColors.warning : AppColors.textSecondary,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _NotificationBell extends StatefulWidget {
   final VoidCallback onTap;
   const _NotificationBell({required this.onTap});
@@ -1038,43 +943,43 @@ class _NotificationBellState extends State<_NotificationBell> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return TactileScale(
       onTap: () async {
         widget.onTap();
-        await Future.delayed(const Duration(milliseconds: 2500));
+        await Future.delayed(const Duration(milliseconds: 2200));
         _check();
       },
-      behavior: HitTestBehavior.opaque,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: AppColors.surface,
               shape: BoxShape.circle,
               border: Border.all(
-                color: AppColors.border.withOpacity(0.8),
-                width: 0.8,
+                color: AppColors.separator.withOpacity(0.6),
+                width: 0.5,
               ),
             ),
             child: Icon(
-              CupertinoIcons.bell,
-              size: 18,
-              color: AppColors.textMain,
+              LucideIcons.bell,
+              size: 16.5,
+              color: AppColors.brandTint,
             ),
           ),
           if (_unread > 0)
             Positioned(
-              top: -3,
-              right: -3,
+              top: -2,
+              right: -2,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                constraints: const BoxConstraints(minWidth: 16),
+                constraints: const BoxConstraints(minWidth: 17),
                 decoration: BoxDecoration(
                   color: AppColors.danger,
                   borderRadius: const BorderRadius.all(Radius.circular(9)),
+                  border: Border.all(color: AppColors.background, width: 1.5),
                 ),
                 child: Text(
                   _unread > 9 ? '9+' : '$_unread',
@@ -1093,8 +998,6 @@ class _NotificationBellState extends State<_NotificationBell> {
   }
 }
 
-
-/// C15. Jam WIB realtime + hitung mundur ke penutupan sesi.
 class _SessionClock extends StatelessWidget {
   final String nowLabel;
   final String? jamSelesai;
@@ -1106,7 +1009,6 @@ class _SessionClock extends StatelessWidget {
     required this.hasSesi,
   });
 
-  /// Menit tersisa sampai jam selesai (HH:mm). Null bila tak valid / sudah lewat.
   int? _minutesLeft() {
     final js = jamSelesai;
     if (js == null || js.isEmpty) return null;
@@ -1115,7 +1017,7 @@ class _SessionClock extends StatelessWidget {
     final h = int.tryParse(parts[0]);
     final m = int.tryParse(parts[1]);
     if (h == null || m == null) return null;
-    final now = DateTime.now().toUtc().add(const Duration(hours: 7)); // WIB
+    final now = DateTime.now().toUtc().add(const Duration(hours: 7));
     final end = DateTime(now.year, now.month, now.day, h, m);
     final diff = end.difference(now).inMinutes;
     return diff >= 0 ? diff : null;
@@ -1129,11 +1031,12 @@ class _SessionClock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
-          nowLabel.isEmpty ? '--:--:--' : nowLabel,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: AppColors.primaryDark,
+          nowLabel.isEmpty ? '--:--:-- WIB' : nowLabel,
+          style: GoogleFonts.jetBrainsMono(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textMain,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         if (left != null) ...[
@@ -1149,7 +1052,7 @@ class _SessionClock extends StatelessWidget {
               style: GoogleFonts.inter(
                 fontSize: 9.5,
                 fontWeight: FontWeight.w700,
-                color: closingSoon ? AppColors.danger : AppColors.warning,
+                color: closingSoon ? AppColors.danger : AppColors.warningText,
               ),
             ),
           ),

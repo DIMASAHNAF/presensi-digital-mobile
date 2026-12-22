@@ -26,6 +26,7 @@ class WebFaceDetector {
     String b64, {
     int maxDim = 480,
     double quality = 0.75,
+    bool flipHorizontal = false,
   }) async =>
       b64;
 }
