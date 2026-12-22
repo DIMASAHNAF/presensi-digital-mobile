@@ -188,7 +188,12 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Future<void> _refreshPendingScans() async {
     final n = await ScanQueueService.pendingCount();
-    if (mounted && n != _pendingScans) setState(() => _pendingScans = n);
+    if (!mounted) return;
+    if (n != _pendingScans) setState(() => _pendingScans = n);
+    final rejection = ScanQueueService.takeRejection();
+    if (rejection != null) {
+      _showToast('Presensi offline belum tercatat, silakan scan ulang. $rejection');
+    }
   }
 
   void _updateClock() {
@@ -594,7 +599,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       onTap: () async {
         final sent = await ScanQueueService.syncPending();
         await _refreshPendingScans();
-        if (!mounted) return;
+        // Antrian habis tanpa terkirim: alasannya sudah ditampilkan di atas.
+        if (!mounted || (sent == 0 && _pendingScans == 0)) return;
         _showToast(
           sent > 0
               ? '$sent presensi offline berhasil dikirim.'

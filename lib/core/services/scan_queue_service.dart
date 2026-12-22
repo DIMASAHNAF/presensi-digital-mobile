@@ -20,15 +20,24 @@ class ScanQueueService {
 
   static Timer? _timer;
   static bool _syncing = false;
+  static String? _rejection;
+
+  /// Alasan server menolak presensi offline terakhir; dibaca sekali oleh UI
+  /// supaya siswa tahu harus scan ulang.
+  static String? takeRejection() {
+    final message = _rejection;
+    _rejection = null;
+    return message;
+  }
 
   static Future<SharedPreferences> _prefs() => SharedPreferences.getInstance();
 
   /// Peristiwa yang disimpan lokal. `image` sudah dikompresi oleh pemanggil.
   static Future<void> enqueue({
     required String imageBase64,
-    required double latitude,
-    required double longitude,
-    required double accuracy,
+    double? latitude,
+    double? longitude,
+    double? accuracy,
     required bool isMocked,
     int? gpsTimestampMs,
     int? sesiId,
@@ -77,13 +86,20 @@ class ScanQueueService {
       final prefs = await _prefs();
       final list = prefs.getStringList(_key) ?? <String>[];
 
-      for (var i = 0; i < list.length; i++) {
-        final item = jsonDecode(list[i]) as Map<String, dynamic>;
+      // Baca ulang sebelum menghapus: scan baru bisa masuk antrian saat mengirim.
+      Future<void> remove(String raw) async {
+        final current = prefs.getStringList(_key) ?? <String>[];
+        current.remove(raw);
+        await prefs.setStringList(_key, current);
+      }
+
+      for (final raw in List.of(list)) {
+        final item = jsonDecode(raw) as Map<String, dynamic>;
         final res = await ApiService.submitFaceScan(
           imageBase64: item['image'] as String,
-          latitude: (item['latitude'] as num).toDouble(),
-          longitude: (item['longitude'] as num).toDouble(),
-          accuracy: (item['accuracy'] as num).toDouble(),
+          latitude: (item['latitude'] as num?)?.toDouble(),
+          longitude: (item['longitude'] as num?)?.toDouble(),
+          accuracy: (item['accuracy'] as num?)?.toDouble(),
           isMocked: item['isMocked'] == true,
           gpsTimestampMs: (item['gpsTimestampMs'] as num?)?.toInt(),
           sesiId: (item['sesiId'] as num?)?.toInt(),
@@ -91,25 +107,24 @@ class ScanQueueService {
         );
 
         if (res.success) {
-          list.removeAt(i);
-          i--;
+          await remove(raw);
           sent++;
           continue;
         }
         if (res.offline) {
           break; // masih tanpa koneksi; coba lagi nanti
         }
-        // Ditolak server: 4xx permanen -> buang; 5xx -> tahan untuk dicoba lagi.
+        // Ditolak server: 4xx permanen -> buang; 429/5xx -> tahan untuk dicoba lagi.
         final code = res.statusCode ?? 0;
-        if (code >= 400 && code < 500) {
-          list.removeAt(i);
-          i--;
+        if (code >= 400 && code < 500 && code != 429) {
+          await remove(raw);
+          // Sudah tercatat = kiriman pertama sampai, hanya balasannya yang hilang.
+          if (res.data?['already_attended'] != true) _rejection = res.message;
           continue;
         }
         break;
       }
 
-      await prefs.setStringList(_key, list);
       if (sent > 0) {
         TelemetryService.event('scan_synced', detail: 'sent=$sent');
       }

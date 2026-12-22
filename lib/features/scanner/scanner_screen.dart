@@ -34,6 +34,16 @@ enum ScanState { ready, processing, success, failed }
 
 enum LivenessState { waitingFace, faceAligned, actionSuccess }
 
+/// Keterangan jam scan dari server, mis. "Pukul 07:12 WIB • Tepat Waktu".
+/// Kosong bila server tidak mengirim jam (mis. sudah presensi sebelumnya).
+String scanSuccessLabel(Map<String, dynamic>? data) {
+  final jam = data?['waktu_scan']?.toString() ?? '';
+  if (jam.isEmpty) return '';
+  final late = (data?['late_minutes'] as num?)?.toInt() ?? 0;
+  final hhmm = jam.length >= 5 ? jam.substring(0, 5) : jam;
+  return 'Pukul $hhmm WIB • ${late > 0 ? 'Terlambat $late menit' : 'Tepat Waktu'}';
+}
+
 class ScannerScreen extends StatefulWidget {
   final GeofenceConfig geofenceConfig;
   final SessionDetail? sessionDetail;
@@ -575,10 +585,9 @@ class _ScannerScreenState extends State<ScannerScreen>
         });
 
         _hudMorphController.forward();
-        final waktu = res.data?['waktu_scan'] as String? ?? 'Tepat Waktu';
         setState(() {
           _scanState = ScanState.success;
-          _waktuScanSuccess = waktu;
+          _waktuScanSuccess = scanSuccessLabel(res.data);
         });
 
         // Automatically pop back to dashboard after 1.8 seconds
@@ -602,9 +611,9 @@ class _ScannerScreenState extends State<ScannerScreen>
 
         await ScanQueueService.enqueue(
           imageBase64: queuedImage,
-          latitude: lat ?? _geofenceConfig.latitude,
-          longitude: lng ?? _geofenceConfig.longitude,
-          accuracy: accuracy ?? 10.0,
+          latitude: lat,
+          longitude: lng,
+          accuracy: accuracy,
           isMocked: isMocked,
           gpsTimestampMs: gpsTimestampMs,
           sesiId: _sessionDetail?.id,
@@ -613,13 +622,11 @@ class _ScannerScreenState extends State<ScannerScreen>
 
         if (!mounted) return;
         HapticFeedback.mediumImpact();
-        final pending = await ScanQueueService.pendingCount();
         setState(() {
           _scanState = ScanState.success;
           _scanQueuedOffline = true;
-          _waktuScanSuccess = 'Tersimpan lokal • $pending menunggu';
         });
-        Future.delayed(const Duration(milliseconds: 2200), () {
+        Future.delayed(const Duration(milliseconds: 4000), () {
           if (mounted) {
             Navigator.of(context).pop(true);
           }
@@ -1038,12 +1045,12 @@ class _ScannerScreenState extends State<ScannerScreen>
               if (_scanState == ScanState.success)
                 _buildAppleFaceIdModal(
                   title: _scanQueuedOffline
-                      ? 'Tersimpan Offline'
+                      ? 'Belum Terkirim'
                       : 'Presensi Berhasil',
                   subtitle: _scanQueuedOffline
-                      ? 'Presensi akan dikirim otomatis saat internet kembali ($_waktuScanSuccess)'
+                      ? 'Dikirim otomatis bila internet kembali dalam 5 menit. Lewat dari itu, scan ulang.'
                       : (_waktuScanSuccess.isNotEmpty
-                          ? 'Pukul $_waktuScanSuccess WIB • Tepat Waktu'
+                          ? _waktuScanSuccess
                           : 'Kehadiran telah tercatat di sistem'),
                   isSuccess: true,
                 ),
